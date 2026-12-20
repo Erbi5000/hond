@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mijn Puppy</title>
+<meta name="claude:search" content="Verzorgspel voor Milou: kies een puppy (Duitse herder, husky, golden retriever, Australian shepherd, tekkel of een verrassing), geef hem een naam en zorg ervoor: zindelijk maken, uitlaten (loopspel), spelen (gooispel), trainen, nachten, inentingen en dierenarts. Feiten van het LICG.">
+<meta name="theme-color" content="#2c2a4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="sStart" class="screen on">
+  <div class="startwrap">
+    <div class="starthero" id="hero"></div>
+    <h1>Mijn Puppy</h1>
+    <p class="sub">Kies een pup, geef hem een naam en zorg ervoor. Uitlaten, spelen, trainen en zindelijk maken. Net als echt!</p>
+    <div class="col">
+      <div class="col" id="gLijst"></div>
+      <button class="btn big alt" id="bNieuw">Kies je puppy</button>
+    </div>
+    <button class="fsbtn" data-fs>⛶ Volledig scherm</button>
+  </div>
+</section>
+<section id="sSpel" class="screen">
+  <header class="top">
+    <div class="chip" id="cNaam"></div>
+    <div class="chip" id="cDag"></div>
+    <div class="sp"></div>
+    <button class="ib" id="bWissel" title="Andere hond" hidden>🔁</button>
+    <button class="ib" id="bVraag" title="Weet jij het?">❓</button>
+    <button class="ib" id="bBoek" title="Hondenboek">📖</button>
+    <button class="ib" id="bMenu" title="Menu">☰</button>
+  </header>
+  <div class="doelen" id="doelen"></div>
+  <div class="scenebox"><div class="scene" id="scene"></div></div>
+  <div class="meters" id="meters"></div>
+  <div class="acts" id="acts"></div>
+  <div class="bottom"><button class="btn wide" id="bVolgende"></button><div class="klok">⏰ De echte klok loopt mee: ochtend, middag, avond en nacht.</div></div>
+</section>
+<section id="sMini" class="screen"></section>
+<div class="dlg" id="dlg" hidden><div class="dlgbox" id="dlgbox"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script src="art.js"></script>
+<script src="data.js"></script>
+<script src="hond.js"></script>
+<script src="mini.js"></script>
+<script src="extra.js"></script>
+<script src="game.js"></script>
+<script>
+document.getElementById('hero').innerHTML = [['golden','lg'],['tekkel','rd'],['husky','gw']].map(([r,k])=>hondBeeld(r,k,'zit',1,null)).join('');
+if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Mijn Puppy
+
+Verzorgspel voor Milou: kies een puppy (Duitse herder, Siberische husky, golden retriever, Australian shepherd, tekkel of de verrassing: een Welsh corgi), geef hem een naam en zorg ervoor.
+
+- Staand formaat, installeerbaar als app (PWA), werkt offline.
+- Echte klok in vier dagdelen: ochtend 7-12, middag 12-17, avond 17-22, nacht 22-7. Zelf doorklikken kan altijd. Gemiste dagdelen: de familie doet de basis (eten, plassen). `?test` zet de echte klok uit.
+- Zindelijk maken (blaas loopt op na eten, drinken, spelen en slapen), nachten (bench naast bed, wekker, piepen), 4/3/2 maaltijden, entingen 6/9/12 weken en na 1 jaar, ontwormen, chip binnen 14 dagen, puppycursus.
+- Minispellen: loopspel bij uitlaten (springen, plas- en poepstop, kat), gooispel bij spelen (mikken met een boog, wind).
+- Rasverschillen in `data.js` (`RASSEN[..].e`): energie, hersenwerk, leren, eigenwijs, vacht, eetlust, blaffen, jagen, grootte.
+- Opslag: localStorage `hond.<ras>.v1`. Niet hernoemen.
+- Feiten: LICG (huisdierenbijsluiter hond, Hoera een pup).
+
+## Bestanden
+- `data.js` rassen, kunstjes, spelletjes, spullen, ziektes, weetjes, vragen.
+- `hond.js` getekende honden (SVG), tijdelijk tot de Gemini-foto's er zijn.
+- `mini.js` loopspel en gooispel (canvas).
+- `game.js` spel, tijd, nachten, gebeurtenissen, boek.
+- **Bij elke update `CACHE` in `sw.js` ophogen.**
+
+## v6 (20 dec)
+- extra.js: geluid (WebAudio, aan/uit in menu), dagdoelen met topdag en reeks, 22 stickers (tab Stickers in het boek), wolkje boven de hond met wat hij nodig heeft, hartjes bij aaien, confetti.
+- Kamer groter (foto mag tot 33% hoger, zijkanten vallen weg; SCF in game.js). Meters als balkjes, tik voor uitleg.
+- v7 (20 dec): loopspel met combo, bal, struikelen, kantelen, eindscherm met sterren; gooispel met doelvlag en ringen, uitzoomen bij mikken, TIK om te springen, punten per worp. Effecten (FX) en eindScherm in mini.js.
+
+## v8 (20 dec)
+- Verrassingshond is nu de Berner sennen (`berner`, kleuren dk/bb, SVG-patroon berner). Corgi niet meer te kiezen; bestaande corgi blijft speelbaar via ALLE_IDS. Berner-gebeurtenissen (hitte, karretje) en weetjes. Prompts 18a-c. Cache hond-v8.
+- v10 (20 dec): loopspel met bewegende omgeving (tekenGang: foto als gang van grond + wanden, opnieuw geprojecteerd met de afstand, zachte naad). Gooispel: foto vult scherm, camera houdt alles in beeld, punten op landingsplek, springen met vertraagd beeld en hoogte op maat. Berner-foto's (18a-c). Cache hond-v10.
