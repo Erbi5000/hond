@@ -108,21 +108,19 @@ function openHond(ras, wissel){
   if(voor === S.dag*4 + S.dd) toast(wissel ? `Je bent nu bij ${N()}` : `${N()} kwispelt: je bent er weer!`);
 }
 const sterren = n => '●'.repeat(n) + '○'.repeat(5-n);
-function rasKaart(k, open){
+function rasKaart(k){
   const r = RASSEN[k];
-  if(r.verrassing && !open) return `<button class="choice ras" data-k="${k}"><div class="pv verr">🎁</div><div><b>Verrassing!</b><span>Tik om te ontdekken welke hond dit is.</span></div></button>`;
   return `<button class="choice ras" data-k="${k}"><div class="pv">${hondBeeld(k, Object.keys(r.kleuren)[0], 'zit', 1, null)}</div><div><b>${r.naam}</b><span>${r.over}</span>
     <span class="eig">Energie ${sterren(r.e.energie)} · Slim ${sterren(r.e.leer)} · Eigenwijs ${sterren(r.e.koppig)}</span></div></button>`;
 }
-function stapRas(vrij, extra, open={}){
+function stapRas(vrij, extra){
   let h = `<h2>Welke puppy kies je?</h2><p>Elk ras is anders. Lees goed wat bij jou past!</p>`;
   if(extra) h += expert('Twee honden is twee keer zoveel werk: twee keer uitlaten, trainen en naar de dierenarts.');
-  h += `<div class="choices">${vrij.map(k=>rasKaart(k, open[k])).join('')}</div>`;
+  h += `<div class="choices">${vrij.map(rasKaart).join('')}</div>`;
   h += `<div id="uitleg"></div><div class="row"><button class="btn ghost" onclick="$('#dlg').hidden=true">Terug</button></div>`;
   dlg(h, {onclick: e => {
     const b = e.target.closest('.ras'); if(!b) return;
     const k = b.dataset.k, r = RASSEN[k];
-    if(r.verrassing && !open[k]){ open[k] = true; stapRas(vrij, extra, open); setTimeout(()=>{ const n = document.querySelector(`.ras[data-k="${k}"]`); if(n){ n.classList.add('sel','pop'); n.scrollIntoView({block:'center'}); } toast('🎉 Een '+RASSEN[k].naam+'!'); }, 50); return; }
     document.querySelectorAll('.ras').forEach(c=>c.classList.toggle('sel', c===b));
     $('#uitleg').innerHTML = `<div class="card"><b>${r.naam}: let op</b><ul class="let">${r.let.map(x=>`<li>${x}</li>`).join('')}</ul><p class="small">Wordt ${r.volw} kilo en ${r.leeftijd} oud.</p></div><div class="row"><button class="btn" id="bDoor">Deze puppy kies ik</button></div>`;
     $('#bDoor').onclick = ev => { ev.stopPropagation(); S = nieuweStaat(k); zetRas(); stapUiterlijk(); };

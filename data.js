@@ -67,18 +67,18 @@ const RASSEN = {
       rw:{naam:'Rood met wit', c:{patroon:'witborst', basis:'#d27b3a', wit:'#fbf5ec', poten:'#fbf5ec'}},
       tr:{naam:'Driekleur', c:{patroon:'zadel', basis:'#c47a3c', zadel:'#231d1a', wit:'#fbf5ec', poten:'#fbf5ec', staart:'#231d1a'}}
     },
-    over:'Verrassing! Een koeienhoeder uit Wales, met korte pootjes en een groot hart. De lievelingshond van de Engelse koningin.',
+    over:'Een koeienhoeder uit Wales, met korte pootjes en een groot hart. De lievelingshond van de Engelse koningin.',
     let:['Hoedt: wil koeien (en kinderen) bij elkaar drijven en hapt in hielen.','Slim en leert graag, maar heeft een eigen mening.','Altijd honger: wordt snel te dik, en dat is slecht voor zijn lange rug.','Lange rug, korte pootjes: niet van hoogtes springen.','Verhaart verrassend veel (dubbele vacht).','Blaft graag.']
   },
   berner: {
-    naam:'Berner sennen', kort:'berner', em:'🏔️', volw:45, start:7, leeftijd:'8 tot 10 jaar', prijs:1600, voerMaand:70, verrassing:true,
+    naam:'Berner sennen', kort:'berner', em:'🏔️', volw:45, start:7, leeftijd:'8 tot 10 jaar', prijs:1600, voerMaand:70,
     e:{energie:3, hoofd:3, leer:4, koppig:2, vacht:5, eetlust:4, blaf:2, jacht:1, groot:5},
     vorm:{poot:1.0, lijf:1.12, kop:1.12, snuit:13, oor:'hang', staart:'pluim', dik:1.15, vacht:'lang'},
     kleuren:{
       dk:{naam:'Klassiek driekleur', c:{patroon:'berner', basis:'#1d1a19', tan:'#a8542a', wit:'#f6f2ea', poten:'#a8542a', staart:'#1d1a19'}},
       bb:{naam:'Driekleur, brede bles', c:{patroon:'berner', basis:'#211d1b', tan:'#b0602f', wit:'#faf6ee', poten:'#b0602f', staart:'#211d1b', breed:1}}
     },
-    over:'Verrassing! Een grote, zachte boerderijhond uit de Zwitserse bergen. Vroeger trok hij karren met melkbussen. Superlief en geduldig met kinderen.',
+    over:'Een grote, zachte boerderijhond uit de Zwitserse bergen. Vroeger trok hij karren met melkbussen. Superlief en geduldig met kinderen.',
     let:['Wordt groot en zwaar (40 tot 50 kilo). Als pup heel voorzichtig met lange wandelingen, springen en traplopen: hij groeit tot hij 2 jaar is.','Altijd zwart, roestbruin en wit. Het verschil zit in hoeveel wit hij heeft.','Dikke lange vacht: verhaart veel, vaak borstelen.','Kan slecht tegen warmte: op hete dagen alleen vroeg of laat wandelen.','Rustig, lief en trouw. Wil altijd bij zijn gezin zijn, niet de hele dag alleen.','Groot ras: rust rond het eten (maagtorsie).','Leeft helaas korter dan veel andere honden: 8 tot 10 jaar.']
   }
 };

@@ -1,6 +1,6 @@
 # Mijn Puppy
 
-Verzorgspel: kies een puppy (Duitse herder, Siberische husky, golden retriever, Australian shepherd, tekkel of de verrassing: een Berner sennen), geef hem een naam en zorg ervoor.
+Verzorgspel: kies een puppy (Duitse herder, Siberische husky, golden retriever, Australian shepherd, tekkel of Berner sennen), geef hem een naam en zorg ervoor.
 
 - Staand formaat, installeerbaar als app (PWA), werkt offline.
 - Echte klok in vier dagdelen: ochtend 7-12, middag 12-17, avond 17-22, nacht 22-7. Zelf doorklikken kan altijd. Gemiste dagdelen: de familie doet de basis (eten, plassen). `?test` zet de echte klok uit.
@@ -26,3 +26,4 @@ Verzorgspel: kies een puppy (Duitse herder, Siberische husky, golden retriever, 
 - Verrassingshond is nu de Berner sennen (`berner`, kleuren dk/bb, SVG-patroon berner). Corgi niet meer te kiezen; bestaande corgi blijft speelbaar via ALLE_IDS. Berner-gebeurtenissen (hitte, karretje) en weetjes. Prompts 18a-c. Cache hond-v8.
 - v10 (20 dec): loopspel met bewegende omgeving (tekenGang: foto als gang van grond + wanden, opnieuw geprojecteerd met de afstand, zachte naad). Gooispel: foto vult scherm, camera houdt alles in beeld, punten op landingsplek, springen met vertraagd beeld en hoogte op maat. Berner-foto's (18a-c). Cache hond-v10.
 - v16 (22 dec): uitlaten in echt 3D (`wereld.js` met three.js, MIT, in `lib/`): straat, park en losloopveld met zon, schaduw, lantaarns, regen en avond. `loop.js` houdt de spelregels. `?plat` of een toestel zonder WebGL2: de oude tekening. Texturen `art/t_*` zijn zelf gemaakt. Cache hond-v16.
+- v17 (22 dec): Berner sennen is een gewone keuze (geen verrassingskaart meer). Cache hond-v17.

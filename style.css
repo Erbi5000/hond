@@ -161,7 +161,6 @@ table.shop input{width:80px;padding:4px 6px;border-radius:8px;border:2px solid v
 .act.let{box-shadow:0 3px 0 var(--edge),0 0 0 3px #f0a44b inset;animation:pols 1.6s infinite}
 @keyframes pols{50%{background:#ffe6c7}}
 .pv{width:96px;flex:none}.pv svg{width:100%;height:auto}
-.pv.verr{font-size:52px;text-align:center;line-height:72px;height:72px}
 .choice.ras{align-items:flex-start}
 .choice .eig{display:block;font-size:13px;opacity:.8;margin-top:3px;letter-spacing:.3px}
 .choice.pop{animation:popje .6s}
