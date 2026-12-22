@@ -37,10 +37,14 @@ function tekenBeeld(ctx, b, x, y, w){
 const FX = {pops:[], dl:[]};
 function fxReset(){ FX.pops = []; FX.dl = []; }
 function pop(x, y, t, kleur='#fff'){ const r = 8 + t.length*6; x = Math.max(r, Math.min(innerWidth - r, x)); FX.pops.push({x, y, t, kleur, l:1}); }
-function stof(x, y, n, kleur){ for(let i=0;i<n;i++) FX.dl.push({x, y, vx:rnd(-60,60), vy:rnd(-120,-30), l:1, r:rnd(2,5), kleur}); }
+function stof(x, y, n, kleur){ for(let i=0;i<n;i++) FX.dl.push({x, y, vx:rnd(-60,60), vy:rnd(-70,-14), l:1, r:rnd(5,10), kleur, wolk:true}); }
 function sterretjes(x, y){ for(let i=0;i<14;i++){ const a = Math.random()*7, s = rnd(80,220); FX.dl.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s - 60, l:1, r:rnd(3,6), kleur:pick(['#ffe066','#fff','#ffb3d1']), ster:true}); } }
 function tekenFX(ctx, dt){
-  for(const d of FX.dl){ d.l -= dt*1.4; d.vy += 300*dt; d.x += d.vx*dt; d.y += d.vy*dt; ctx.globalAlpha = Math.max(0, d.l); ctx.fillStyle = d.kleur; ctx.beginPath(); ctx.arc(d.x, d.y, Math.max(0, d.r*(d.ster ? d.l : 1)), 0, 7); ctx.fill(); }
+  for(const d of FX.dl){ d.l -= dt*1.4;
+    if(d.wolk){ // zacht stofwolkje dat groter en dunner wordt
+      d.vx *= 1 - dt*2; d.x += d.vx*dt; d.y += d.vy*dt; const s = Math.max(1, d.r*(1 + (1 - d.l)*1.6)), g = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, s); g.addColorStop(0, d.kleur); g.addColorStop(1, d.kleur + '00');
+      ctx.globalAlpha = Math.max(0, d.l)*.55; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y, s, 0, 7); ctx.fill(); continue; }
+    d.vy += 300*dt; d.x += d.vx*dt; d.y += d.vy*dt; ctx.globalAlpha = Math.max(0, d.l); ctx.fillStyle = d.kleur; ctx.beginPath(); ctx.arc(d.x, d.y, Math.max(0, d.r*(d.ster ? d.l : 1)), 0, 7); ctx.fill(); }
   ctx.textAlign = 'center';
   for(const p of FX.pops){ p.l -= dt*.8; p.y -= 40*dt; ctx.globalAlpha = Math.max(0, Math.min(1, p.l*2)); ctx.font = `900 ${Math.round(20 + (1-p.l)*4)}px Nunito, system-ui`; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(p.t, p.x, p.y); ctx.fillStyle = p.kleur; ctx.fillText(p.t, p.x, p.y); }
   ctx.textAlign = 'left'; ctx.globalAlpha = 1;

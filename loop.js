@@ -75,15 +75,18 @@ function startLoop(o, klaar){
   const v0 = (o.pup > .68 ? 5.6 : 6.6) + o.trek*.3;                     // meter per seconde
   const lijn = !veld || !!o.lijn;
   const weer = o.weer || (kans(.28) ? 'regen' : 'droog'), avond = !!o.avond;
+  // de 3D-wereld (wereld.js) ligt onder het doorzichtige tekenvel; zonder WebGL tekent dit bestand alles zelf
+  const W3 = wereldMaak(o, veld, park, avond, weer === 'regen');
+  if(W3) cv.parentNode.insertBefore(W3.cv, cv);
   const X = {snoep:0, sprongen:0, besteCombo:0, bots:0};
   const opdr = kiesOpdracht(duur, localStorage.getItem('hond.opdracht')); try{ localStorage.setItem('hond.opdracht', opdr.id); }catch(_){}
-  let t = 0, last = performance.now(), afstand = 0, einde = false, traag = 1;
+  let blind = false, t = 0, last = performance.now(), afstand = 0, einde = false, traag = 1;
   const h = {lane:0, x:0, y:0, vy:0, fase:0, z:0};
   let dingen = [], rij = [], rijAf = 8, decor = 0, schud = 0, flits = 0, combo = 0, struikel = 0;
   let stopT = 0, stopSoort = null, plas = false, poep = false, opgeruimd = false, blaas = clamp(o.blaas, 20, 100);
   const moetPoep = !!o.poep && !tik;
   // de stoep ligt in de foto iets scheef: stroken een beetje naar rechts zodat de hond in beeld blijft
-  const LX = u => park ? u : u*.84 + .26;
+  const LX = u => W3 ? u*1.08 : park ? u : u*.84 + .26;
   // ---- het programma van deze wandeling: op welk moment gebeurt er wat
   let ev = null, goed = 0, momenten = 0, tips = [];
   const plan = (() => {
@@ -154,7 +157,7 @@ function startLoop(o, klaar){
   const LAAG = weer === 'regen' ? ['plas','plas','tak'] : ['plas','tak','blad'];
   const MAAT = {plas:{w:1, hh:.12}, tak:{w:1, hh:.3}, blad:{w:.8, hh:.3}, zak:{w:.65, hh:.7}, fiets:{w:.7, hh:1.1}, bak:{w:.65, hh:1.1}, bank:{w:1.1, hh:.9}, heg:{w:.95, hh:.7}, duif:{w:.35, hh:.35, duif:true}, snoep:{w:.38, hh:.3}, bal:{w:.4, hh:.3}};
   function eind(afgebroken){
-    if(einde) return; einde = true; miniStop(); M.weg(); removeEventListener('keydown', toets);
+    if(einde) return; einde = true; miniStop(); M.weg(); if(W3) setTimeout(() => W3.weg(), 0); removeEventListener('keydown', toets);
     X.besteCombo = Math.max(X.besteCombo, combo);
     const gehaald = opdr.om ? X.bots <= opdr.doel && !afgebroken : opdr.nu(X) >= opdr.doel;
     const res = {plas, poep, opgeruimd, snoep:X.snoep, bots:X.bots, afstand:Math.round(afstand), goed, momenten, tips:[...new Set(tips)], opdracht:gehaald, weer};
@@ -192,7 +195,7 @@ function startLoop(o, klaar){
     const v = staat ? 0 : v0 * (1 + t/duur*.45) * traag * (ev && ev.k === 'trek' && !ev.af && ev.z < 12 ? 1.25 : 1);
     if(!staat) t += dt * (keuzeTijd ? .5 : 1);
     const dz = v*dt; afstand += dz;
-    h.fase += (staat ? 0 : Math.max(dz, v0*dt*.55)) * 4.2;
+    h.fase += (staat ? 0 : Math.max(dz, v0*dt*.55)) * (W3 ? 3 : 4.2);
     h.x += (h.lane - h.x) * Math.min(1, dt*13);
     // vooruit rennen (trekken of te ver weg) en weer terug
     const wilZ = ev && !ev.af && ev.k === 'roep' && ev.z < 12 ? 5.5 : h.weg ? 9 : ev && !ev.af && ev.k === 'trek' && ev.z < 12 ? 1.1 : 0;
@@ -203,7 +206,7 @@ function startLoop(o, klaar){
     const volgt = plan[0], evDichtbij = ev && ev.z > 14 || volgt && t > volgt.t - 1.1;
     if(rijAf <= 0 && t < duur - 5.5){ if(evDichtbij){ rij = []; rijAf = 1.5; } else { if(!rij.length){ nieuwPatroon(); } zetRij(44); rijAf = rij.length ? 3.3 : 6.5 - t/duur*2; } }
     // nieuw moment
-    if(!ev && volgt && t >= volgt.t){ plan.shift(); ev = {k:volgt.k, z:44}; rij = []; rijAf = Math.max(rijAf, volgt.k === 'stoep' ? 11 : 7); dingen = dingen.filter(d => d.zij || d.z < 38); }
+    if(!ev && volgt && t >= volgt.t){ plan.shift(); ev = {k:volgt.k, z:44}; if(W3 && ev.k === 'stoep') ev.z = W3.kruis(44, afstand); rij = []; rijAf = Math.max(rijAf, volgt.k === 'stoep' ? 11 : 7); dingen = dingen.filter(d => d.zij || d.z < 38); }
     if(ev){
       ev.z -= dz; if(ev.kijkT > 0) ev.kijkT -= dt; if(ev.fietsT > 0){ ev.fietsT -= dt; if(ev.fietsT <= 0){ ev.fietsT = 0; ev.fiets = null; miniMsg('De fiets is voorbij.', 1100); stoepKnop(); } }
       if(!ev.af && !ev.vast){
@@ -225,7 +228,7 @@ function startLoop(o, klaar){
       if(ev.z < (ev.k === 'stoep' ? -9 : -2.5) || ev.af && (ev.k === 'trek' || ev.k === 'roep') && stopT <= 0) ev = null;
     }
     decor -= dz;
-    if(decor <= 0){
+    if(decor <= 0 && !W3){
       const W2 = {boom:1.8, lamp:.45, heg:1.5, paal:.25, gras:1.6}, H2 = {boom:3.6, lamp:4, heg:.9, paal:.8, gras:.4};
       const zet = (k, XX) => dingen.push({id:k, zij:true, z:44 + rnd(0,2), X:XX, w:W2[k], hh:H2[k]});
       if(veld){ if(kans(.55)) zet(pick(['gras','gras','boom']), -rnd(3, 5.5)); if(kans(.55)) zet(pick(['gras','gras','boom']), rnd(3, 5.5)); }
@@ -252,6 +255,7 @@ function startLoop(o, klaar){
     dingen = dingen.filter(d => d.z > -3 && !(d.raak && (d.id==='snoep' || d.id==='bal')));
     if(struikel > 0) struikel -= dt;
     if(schud > 0) schud -= dt; if(flits > 0) flits -= dt;
+    if(blind) return;
     teken(echt);
     const n = opdr.nu(X), op = opdr.om ? `${n} / max ${opdr.doel}` : `${Math.min(n, opdr.doel)}/${opdr.doel}`, hud = `<span class="pil ${opdr.om ? n > opdr.doel ? 'rood' : '' : n >= opdr.doel ? 'groen' : ''}">${{botjes:'Botjes', sprong:'Sprongen', combo:'Op een rij', schoon:'Gebotst'}[opdr.id]} ${op}</span>`;
     if(stap.hud !== hud){ stap.hud = hud; $('#mScore').innerHTML = hud; }
@@ -260,7 +264,7 @@ function startLoop(o, klaar){
   }
   // ---- tekenen
   let P = null;
-  function proj(XX, z, y=0){ if(!P) return {x:0, y:0, s:1}; const s = P.D/(z + P.D), gy = P.hy + (P.fy - P.hy)*s; return {x: P.cx + P.skew*(gy - P.hy) + XX*P.ppm*s, y: gy - y*P.ppm*s, s}; }
+  function proj(XX, z, y=0){ if(W3 && P){ const q = W3.naarScherm(XX, y, z); return {x:q.x, y:q.y, s:q.ppm/P.ppm}; } if(!P) return {x:0, y:0, s:1}; const s = P.D/(z + P.D), gy = P.hy + (P.fy - P.hy)*s; return {x: P.cx + P.skew*(gy - P.hy) + XX*P.ppm*s, y: gy - y*P.ppm*s, s}; }
   function beeld(b, XX, z, w, y=0, emo){
     const p = proj(XX, z, y), pw = w*P.ppm*p.s;
     if(b && b.ok){ tekenBeeld(ctx, b, p.x, p.y, pw); return; }
@@ -363,11 +367,12 @@ function startLoop(o, klaar){
   function lijntje(x0, y0, x1, y1, slap){ // lijn van jouw hand naar het tuigje, dichtbij dikker
     const n = 16, mx = (x0 + x1)/2, my = (y0 + y1)/2 + slap; ctx.lineCap = 'round'; let px = x0, py = y0;
     for(const [k, kl] of [[1.5, 'rgba(0,0,0,.35)'], [0, o.band || '#d23b3b']]){ px = x0; py = y0; ctx.strokeStyle = kl;
-      for(let i=1;i<=n;i++){ const u = i/n, x = (1-u)*(1-u)*x0 + 2*u*(1-u)*mx + u*u*x1, y = (1-u)*(1-u)*y0 + 2*u*(1-u)*my + u*u*y1; ctx.lineWidth = 7 - 4.4*u + k; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); px = x; py = y; } }
+      for(let i=1;i<=n;i++){ const u = i/n, x = (1-u)*(1-u)*x0 + 2*u*(1-u)*mx + u*u*x1, y = (1-u)*(1-u)*y0 + 2*u*(1-u)*my + u*u*y1; ctx.lineWidth = 6.5 - 4.5*u + k; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); px = x; py = y; } }
   }
   const regen = Array.from({length:70}, () => [Math.random(), Math.random(), rnd(.6, 1.3)]);
   function teken(dt){
     const W = M.W(), H = M.H();
+    if(W3) return teken3(W, H, dt);
     ctx.save(); if(schud > 0) ctx.translate(rnd(-3,3), 0);
     if(bg && bg.ok){
       const sc = Math.max(W/bg.w, H/bg.h), bw = bg.w*sc, bh = bg.h*sc;
@@ -424,7 +429,9 @@ function startLoop(o, klaar){
       if(avond){ ctx.globalCompositeOperation = 'lighter'; for(const d of dingen) if(d.id === 'lamp' && d.z > -2 && d.z < 34){ const p = proj(d.X, d.z, 2.55), r = clamp(120*p.s, 8, 120), g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, 'rgba(255,214,140,.85)'); g.addColorStop(.2, 'rgba(255,190,100,.35)'); g.addColorStop(1, 'rgba(255,170,80,0)'); ctx.fillStyle = g; ctx.fillRect(p.x - r, p.y - r, r*2, r*2); } ctx.globalCompositeOperation = 'source-over'; }
       if(weer === 'regen'){ ctx.strokeStyle = 'rgba(225,235,245,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); for(const r of regen){ r[1] += dt*1.7*r[2]; if(r[1] > 1.05){ r[1] = -.05; r[0] = Math.random(); } const x = r[0]*W, y = r[1]*H; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 20*r[2]); } ctx.stroke(); }
     }
-    ctx.restore();
+    ctx.restore(); balken(W, H, dt);
+  }
+  function balken(W, H, dt){
     if(flits > 0){ ctx.fillStyle = `rgba(255,240,150,${flits})`; ctx.fillRect(0, 0, W, H); }
     tekenFX(ctx, dt);
     // kijkrondje bij het oversteken
@@ -444,6 +451,25 @@ function startLoop(o, klaar){
     if(combo >= 4 && !(ev && ev.z < 11 && !ev.af)){ ctx.fillStyle = '#ffe066'; ctx.font = '900 18px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 4; const tx = `${combo} op een rij${combo >= 6 ? ' · dubbel!' : ''}`; ctx.strokeText(tx, W/2, 118); ctx.fillText(tx, W/2, 118); ctx.textAlign = 'left'; }
     if(t < 4.2) uitlegKaart(ctx, W, H*.16, [`Opdracht: ${opdr.tekst}`, 'Veeg opzij · tik om te springen', tik ? '' : 'Kies slim als je onderweg iets tegenkomt']);
   }
+  // ---- met de 3D-wereld: alleen de lijn, wolkjes en knoppen komen hier nog bovenop
+  const hondB = {loop:hondA[0], zit:zitB};
+  function teken3(W, H, dt){
+    ctx.clearRect(0, 0, W, H); P = P || {ppm:1}; P.ppm = W3.naarScherm(0, 0, 0).ppm; P.W = W;
+    const stil = stopT > 0 || ev && ev.vast && (ev.k !== 'stoep' || ev.z <= 1.1), loop = !stil && h.y <= 0;
+    const zit = !!(stil && (['poep','trek','kat','hond'].includes(stopSoort) && stopT > 0 || ev && ev.vast)), kantel = (h.lane - h.x)*.22 + (struikel > 0 ? Math.sin(struikel*30)*.12 : 0);
+    const plek = dingen.map(d => { d.lx = LX(d.lane); return d; });
+    W3.teken({afstand, h:{x:LX(h.x), y:h.y*.95, z:h.z, fase:h.fase, lane:h.lane}, hond:{loop, kantel, snuf:stil && stopSoort === 'snuffel'}, dingen:plek, LO, ev, andere:anderB, dt, schud, t, zit, hondB, breed:hondM});
+    if(ev && !ev.af && ev.z < 32 && ev.z > .4){ const vlag = (XX, y, inhoud) => { const p = proj(XX, ev.z, y), r = clamp(26*p.s, 12, 25); tekenVlagje(ctx, p.x, p.y - r*1.5 + Math.sin(performance.now()/220)*3, r, inhoud); };
+      if(ev.k === 'plas') vlag(2.35, park ? 1.7 : 1, (x,y,r) => tekenDruppel(ctx, x, y, r)); if(ev.k === 'poep' && !poep) vlag(-1.72, .7, (x,y,r) => tekenDrol(ctx, x, y + r*.5, r*.8)); }
+    if(ev && ev.k === 'snuffel' && ev.z > -1 && ev.z < 26) for(let i=0;i<3;i++){ const p = proj(-1.85 + i*.24, ev.z, .5 + i*.1 + Math.sin(performance.now()/400 + i)*.06); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = Math.max(1, 4*p.s); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.bezierCurveTo(p.x + 12*p.s, p.y - 14*p.s, p.x - 12*p.s, p.y - 28*p.s, p.x + 4*p.s, p.y - 44*p.s); ctx.stroke(); }
+    const hp = proj(LX(h.x), h.z), hw = hondM*P.ppm*hp.s, b = zit ? hondB.zit : hondB.loop, hh = b && b.ok ? hondM*(zit ? 1.05 : .8)*(b.f||1)*b.h/b.w : hondM, nek = proj(LX(h.x) + kantel*hh*.6, h.z, h.y*.95 + hh*(zit ? .62 : .66));
+    if(stopT > 0 && stopSoort === 'plas'){ ctx.fillStyle = 'rgba(200,185,80,.5)'; ctx.beginPath(); ctx.ellipse(hp.x + hw*.45, hp.y + 2, hw*.28*(1.9 - stopT), hw*.09, 0, 0, 7); ctx.fill(); }
+    if(poep && stopSoort === 'poep' && !opgeruimd && ev && ev.k === 'poep') tekenDrol(ctx, hp.x + hw*.72, hp.y, hw*.13);
+    if(lijn){ const strak = ev && !ev.af && (ev.k === 'trek' || ev.k === 'kat') && ev.z < 12; lijntje(W*.74 + (strak ? rnd(-1.5,1.5) : 0), H + 12, nek.x, nek.y, strak ? 0 : stil ? 90 : 62 + Math.sin(h.fase)*7); }
+    if(weer === 'regen') regenen(W, H, dt);
+    balken(W, H, dt);
+  }
+  function regenen(W, H, dt){ ctx.strokeStyle = 'rgba(225,235,245,.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); for(const r of regen){ r[1] += dt*1.7*r[2]; if(r[1] > 1.05){ r[1] = -.05; r[0] = Math.random(); } const x = r[0]*W, y = r[1]*H; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 20*r[2]); } ctx.stroke(); }
   MINI.raf = requestAnimationFrame(n => { last = n; stap(n); });
-  if(TEST) startLoop.kijk = () => ({t, duur, ev, plan, h, X, dingen, goed, momenten, kiezen, opdr});
+  if(TEST) startLoop.kijk = () => ({info:W3 && {d:W3.info().calls, tri:W3.info().triangles}, vooruit:(sec, tot) => { blind = true; for(let i=0;i<sec*30 && !einde && !(tot && tot());i++) stap(last + 33); last = performance.now(); blind = false; }, t, duur, ev, plan, h, X, dingen, goed, momenten, kiezen, opdr});
 }
