@@ -54,7 +54,7 @@ function doeKlaar(d, wacht=600){ if(d.klaar) return; d.klaar = true; doeVul(d, 1
 function wijsAan(d, x, y, r){ const e = document.createElement('i'); e.className = 'wijs'; e.style.cssText = `left:${x}px;top:${y}px;width:${r*2}px;height:${r*2}px`; d.el.prepend(e); return e; }
 const midden = (d, el) => { const r = el.getBoundingClientRect(); return {x:r.left+r.width/2-d.box.left, y:r.top+r.height/2-d.box.top, w:r.width, h:r.height, l:r.left-d.box.left, t:r.top-d.box.top, el}; };
 // de hond zelf: het plaatje, niet het hele vak eromheen
-const hondPlek = d => { const e = document.querySelector('#scene .hond .foto img') || document.querySelector('#scene .hond svg') || document.querySelector('#scene .hond'); return e ? midden(d, e) : null; };
+const hondPlek = d => { const e = document.querySelector('#scene .hond .foto:not(.slag) img') || document.querySelector('#scene .hond svg') || document.querySelector('#scene .hond'); return e ? midden(d, e) : null; };
 const opHond = (d, g, marge=.06) => g && d.x > g.l + g.w*marge && d.x < g.l + g.w*(1-marge) && d.y > g.t + g.h*.12 && d.y < g.t + g.h*.8;
 
 // Deeltjes op het doek: haren, brokjes, druppels. Ze vallen tot hun eigen bodem.
@@ -75,7 +75,7 @@ function deeltjes(d){
 const _dlg = dlg;
 dlg = function(html, opts){ if(doeNu) doeStop(true); return _dlg(html, opts); };
 // De hond even stil laten staan, mooi in beeld, voor aaien en borstelen.
-function hondKlaarzetten(pose){ if(typeof pos==='undefined') return; const p = pos || plekken(); pos = {x:clamp(p.x, 44, 60), d:Math.max(p.d, .84), pose: pose || (p.pose==='lig' ? 'lig' : p.pose), flip:p.flip}; renderHond(false); }
+function hondKlaarzetten(pose){ if(typeof pos==='undefined') return; const p = pos || plekken(); pos = {x:clamp(p.x, 44, 60), d:heeft('mand') ? .58 : Math.max(p.d, .84), pose: pose || (p.pose==='lig' ? 'lig' : p.pose), flip:p.flip}; renderHond(false); }
 
 // ---------- aaien ----------
 // Rustig over de rug strelen. Te wild en te snel: dan wordt een pup druk (en bijt hij in je hand).
@@ -125,7 +125,7 @@ function doeBak(welk, klaar){
   doeStart({tool: water ? KAN : `<img src="art/${ART.has('i_voer') ? 'i_voer' : 'i_voerbak'}.webp" alt="">`, klas: water ? 'kan' : 'zak',
     tekst: water ? 'Hou je vinger op de waterbak. Laat los bij het groene stuk' : 'Hou je vinger op de voerbak. Laat los bij het groene stuk: dat is afgewogen',
     begin:d => { const m = midden(d, doel); d.bx = m.x; d.by = m.y; d.br = Math.max(38, m.w*.7); d.x = m.x; d.y = m.y - m.h*.3; d.tool.style.left = d.x+'px'; d.tool.style.top = d.y+'px'; d.tool.classList.toggle('om', d.x > d.box.width*.66); d.wijs = wijsAan(d, m.x, m.y, d.br); d.el.querySelector('.doevul').classList.add('schenk');
-      if(doel.tagName==='IMG'){ d.vol = new Image(); d.vol.src = `art/${water ? 'i_waterbak_vol' : 'i_voerbak'}.webp`; d.vol.style.cssText = `position:absolute;left:${m.l}px;top:${m.t}px;width:${m.w}px;height:${m.h}px;opacity:0;pointer-events:none`; d.el.prepend(d.vol); } },
+      if(doel.tagName==='IMG'){ d.vol = new Image(); d.vol.src = `art/${ART.has('k_mand') ? (water ? 'k_water' : 'k_voer_vol') : water ? 'i_waterbak_vol' : 'i_voerbak'}.webp`; d.vol.style.cssText = `position:absolute;left:${m.l}px;top:${m.t}px;width:${m.w}px;height:${m.h}px;opacity:0;pointer-events:none`; d.el.prepend(d.vol); } },
     tik:d => {
       if(d.vol) d.vol.style.opacity = clamp(v*1.5, 0, 1);
       const raak = d.neer && Math.hypot(d.x-d.bx, d.y-d.by) < d.br*1.4; d.tool.classList.toggle('giet', !!raak);

@@ -204,19 +204,22 @@ let pos = null;
 // vloer: x 0..100, diepte 0 (achter) .. 1 (voor) → top% van 64 tot 94
 // kamerfoto (v12): achterwand bij 57%, voorkant onderaan; dingen achterin zijn kleiner
 const vloer = (x, d) => ({l:x, t:57 + d*37, s:.52 + .53*d});
-// een ongelukje mag niet achter de mand verdwijnen: dan ernaast
-const vrijePlek = ([x, d]) => heeft('mand') && x > 24 && x < 80 ? [x < 50 ? 22 : 84, Math.min(d, .6)] : [x, d];
-const PLEK = {bench:[73,.04], mand:[52,.72], bakken:[22,.86], deur:[31,0]};
-function hondBreedte(){ return 1.3*clamp(13 + 26*Math.cbrt(S.kg/34) * Math.sqrt(R.vorm.lijf), 12, 40); }
+// v14: mand, bakken en speeltjes komen uit dezelfde foto als de kamer, dus licht, kijkhoek en schaduw kloppen.
+// [links, boven, breedte] in % van de kamer
+const LAAG = {bench:[57.5,45,25.8], mand:[9.25,64.46,86.58], water:[3.42,79.73,19.83], voer:[17.25,84.21,20.17], speel:[65.42,80.94,31.33]};
+// een ongelukje ligt op de vloer achter de grote mand, waar je het goed ziet
+const vrijePlek = ([x, d]) => heeft('mand') ? [24 + (x-30)*.45, .1 + d*.1] : [x, d];
+const PLEK = {bench:[71,.13], mand:[53,.56], bakken:[22,.86], deur:[31,0]};
+function hondBreedte(){ return 1.55*clamp(13 + 26*Math.cbrt(S.kg/34) * Math.sqrt(R.vorm.lijf), 12, 40); }
 function huidigePose(){
   if(S.dd===3 || S.slaapt) return 'slaap';
   return null;
 }
-// achter de grote mand zie je een pup niet: daar loopt hij altijd voorlangs
-const hondDiep = x => heeft('mand') && x > 18 && x < 82 ? rnd(.82,.97) : rnd(.3,.95);
+// de hond loopt op het bed, of op de vloer erachter; nooit half over de rand
+const hondDiep = x => !heeft('mand') ? rnd(.3,.95) : x < 58 && kans(.3) ? rnd(.1,.16) : rnd(.48,.66) - Math.abs(x-52)*.004;
 function plekken(){
   const p = huidigePose();
-  if(p==='slaap') return heeft('bench') && (S.dd===3 || S.slaaptIn==='bench') ? {x:PLEK.bench[0]+3, d:.12, pose:'slaap', flip:false, in:'bench'} : {x:PLEK.mand[0], d:PLEK.mand[1], pose:'slaap', flip:false};
+  if(p==='slaap') return heeft('bench') && (S.dd===3 || S.slaaptIn==='bench') ? {x:PLEK.bench[0]+1.5, d:PLEK.bench[1], pose:'slaap', flip:false, in:'bench'} : {x:PLEK.mand[0], d:PLEK.mand[1], pose:'slaap', flip:false};
   return pos && !pos.in && pos.pose!=='slaap' ? pos : (x => ({x, d:hondDiep(x), pose:'staan', flip:kans(.5)}))(rnd(32,70));
 }
 function beweeg(){
@@ -234,9 +237,10 @@ setInterval(beweeg, 3200);
 function renderHond(anim){
   const laag = $('#hondLaag'); if(!laag) return;
   pos = pos && !huidigePose() ? pos : plekken();
-  const q = vloer(pos.x, pos.d), w = hondBreedte() * q.s * (pos.in ? .9 : 1) * SCF, wn = wens();
-  const l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45);
-  laag.innerHTML = `<div class="hond ${anim&&pos.pose==='staan'?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div style="transform:scaleX(${pos.flip?-1:1})">${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+  const q = vloer(pos.x, pos.d), w = pos.in ? Math.min(16, hondBreedte()*q.s) : hondBreedte() * q.s * SCF, wn = wens();
+  const l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45), fn = fotoNaam(S.ras, S.kleur, pos.pose, pupF());
+  const schaduw = fn ? `<span class="foto slag" style="--f:${fotoF(fn)};--sk:${pos.flip?-48:48}deg"><img src="art/${fn}.webp" alt=""></span><i class="grond ${pos.pose}"></i>` : '';
+  laag.innerHTML = `<div class="hond ${anim&&pos.pose==='staan'?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div style="transform:scaleX(${pos.flip?-1:1})">${schaduw}${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
 }
 function mandSvg(){
   const c = KLEUR_BAND[S.mandKl], d = shade(c, -.28);
@@ -258,9 +262,18 @@ function render(){
   sc.classList.toggle('foto', foto);
   let h = foto ? `<img class="bgfoto" src="art/bg_kamer.webp" alt="">${avond?'<div class="avondlicht"></div>':''}` : `<div class="wand"></div><div class="raam ${nacht?'nacht':avond?'avond':''}"><i></i></div><div class="deur ${nacht?'nacht':''}"></div><div class="vloer"></div><div class="kleed"></div>`;
   const zet = (id, html, w, extra='') => { const [x,d] = PLEK[id]; const q = vloer(x,d), ww = w*q.s*SCF, l = clamp(50 + (q.l-50)*SCF, KANT + 1 + ww*.5, 99 - KANT - ww*.5); return `<div class="ding ${extra}" style="left:${l}%;top:${q.t}%;width:${ww}%;z-index:${Math.round(q.t*10)}">${html}</div>`; };
+  const lg = (id, src, z, dx=0, kl='') => { const [l,t,b] = LAAG[id]; return `<img class="lg" src="art/${src}.webp" alt="" style="left:${l+dx}%;top:${t}%;width:${b}%;z-index:${z}">` + (kl ? `<i class="lg stof" style="left:${l+dx}%;top:${t}%;width:${b}%;z-index:${z};background:${kl}"></i>` : ''); };
+  if(ART.has('k_mand')){
+    const dx = Math.max(0, KANT - 4.2);  // smal scherm: de bakken iets naar binnen
+    if(heeft('bench')) h += lg('bench','k_bench',570) + lg('bench','k_bench_voor',630);
+    if(heeft('mand')) h += lg('mand','k_mand',560, 0, KLEUR_BAND[S.mandKl]);
+    if(heeft('speel')) h += lg('speel','k_speel',561);
+    if(heeft('bakken')) h += `<div class="bakken los">${lg('voer','k_voer',1001,dx)}${lg('water', S.td.water?'k_water':'k_water_oud',1000,dx)}</div>`;
+  } else {
   if(heeft('bench')) h += zet('bench', itemPic('bench') || benchSvg(), 38);
   if(heeft('mand')) h += zet('mand', itemPic('mand', KLEUR_BAND[S.mandKl]) || mandSvg(), 50);
   if(heeft('bakken')) h += zet('bakken', ART.has('i_voerbak') ? `<div class="bakken f"><img src="art/i_voerbak_leeg.webp" alt=""><img src="art/i_waterbak${S.td.water?'_vol':''}.webp" alt=""></div>` : `<div class="bakken"><span class="bak">${S.t.eten?'':'<i></i>'}</span><span class="bak water ${S.td.water?'':'oud'}"></span></div>`, 30);
+  }
   S.plassen.forEach((p,i) => { const q = vloer(...vrijePlek(p)); h += `<div class="plas" data-plas="${i}" style="left:${clamp(50+(q.l-50)*SCF, KANT+8, 92-KANT)}%;top:${q.t}%"></div>`; });
   S.poepjes.forEach((p,i) => { const q = vloer(...vrijePlek(p)); h += `<div class="drol" data-plas="p${i}" style="left:${clamp(50+(q.l-50)*SCF, KANT+8, 92-KANT)}%;top:${q.t}%"></div>`; });
   if(S.kapot) h += `<div class="ding" style="left:60%;top:88%;width:9%;z-index:900"><span class="em" style="font-size:clamp(18px,6cqw,40px)">👟</span></div>`;
@@ -359,7 +372,8 @@ function ongeluk(stil){
 }
 $('#scene').onclick = e => {
   const w = e.target.closest('[data-wens]'); if(w){ SFX.speel('klik'); return actie(w.dataset.wens); }
-  const p = e.target.closest('[data-plas]'); if(p) return opruimen();
+  // ook als de hond er net voor staat
+  if(document.elementsFromPoint(e.clientX, e.clientY).some(x => x.dataset && x.dataset.plas)) return opruimen();
   const d = e.target.closest('.hond'); if(d) knuffel();
 };
 function opruimen(){
