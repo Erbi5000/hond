@@ -38,6 +38,7 @@ const SFX = {
       if(k==='hap'){ this.toon(c, t, 300, 120, .08, 'square', .12); this.toon(c, t+.07, 260, 100, .08, 'square', .1); }
       if(k==='bonk'){ this.toon(c, t, 160, 60, .22, 'sine', .45); const s = this.ruis(c, .08), g = c.createGain(); g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t+.08); s.connect(g).connect(c.destination); s.start(t); }
       if(k==='bot'){ this.toon(c, t, 990, 1480, .09, 'triangle', .12); }
+      if(k==='fluit'){ this.toon(c, t, 1500, 2300, .13, 'sine', .09); this.toon(c, t+.17, 1700, 2600, .17, 'sine', .09); }
       if(k==='klik'){ this.toon(c, t, 1200, 900, .05, 'square', .04); }
     }catch(_){}
   }
@@ -144,6 +145,6 @@ function wens(){
 }
 function hartjes(){
   const h = document.querySelector('#hondLaag .hond'); if(!h) return;
-  h.classList.remove('blij'); void h.offsetWidth; h.classList.add('blij');
+  h.classList.remove('blij'); void h.offsetWidth; h.classList.add('blij'); LEEF.blij(1.2);
   for(let i=0;i<6;i++){ const e = document.createElement('i'); e.className = 'hartje'; e.textContent = pick(['💛','💖','💛','🧡']); e.style.left = (25 + Math.random()*50)+'%'; e.style.animationDelay = (i*.08)+'s'; h.appendChild(e); setTimeout(() => e.remove(), 1600); }
 }

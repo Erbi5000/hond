@@ -26,7 +26,7 @@ function wTex(n, tegel, geenKleur){
 // vast toeval, zodat elke straat er bij elke wandeling anders uitziet maar niet verspringt
 function wDobbel(z){ let s = z >>> 0 || 1; return (a=1, b) => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 13, 3266489917); t = ((t ^ t >>> 16) >>> 0) / 4294967296; return b === undefined ? t*a : a + t*(b - a); }; }
 
-function wereldMaak(o, veld, park, avond, regen){
+function wereldMaak(o, veld, park, avond, regen, wit){
   if(!wereldKan()) return null;
   const T = THREE, R = WERELD.r, scene = new T.Scene(), rnd0 = wDobbel(1 + Math.floor(Math.random()*1e9));
   const kies = l => l[Math.floor(rnd0()*l.length)];
@@ -41,14 +41,31 @@ function wereldMaak(o, veld, park, avond, regen){
   gl_Position = projectionMatrix * mvPosition;`;
   function buig(m, extra){ m.onBeforeCompile = s => { Object.assign(s.uniforms, bocht); s.vertexShader = 'uniform float uBocht; uniform float uHel;\n' + s.vertexShader.replace('#include <project_vertex>', BUIG); if(extra) extra(s); }; m.customProgramCacheKey = () => 'buig' + (extra ? extra.naam || extra.toString().length : ''); weg.push(m); return m; }
   const rechteNormaal = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;'); }; rechteNormaal.naam = 'blad';
-  const nat = regen ? .68 : 1, std = (p) => buig(new T.MeshStandardMaterial({roughness:.95, metalness:0, vertexColors:true, ...p}));
+  // Sneeuw blijft liggen op alles wat naar boven kijkt; op de paden is hij deels weggelopen.
+  const SN = `#include <normal_fragment_maps>
+  { float op = dot( normalize( nonPerturbedNormal ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) );
+    float ru = snRuis( vSneeuw, 1.0 ) * 0.5 + snRuis( vSneeuw, 3.0 ) * 0.32 + snRuis( vSneeuw, 9.0 ) * 0.18, li = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );
+    float spoor = uPad * 0.3 * ( 1.0 - smoothstep( 0.0, 0.5, abs( abs( vSneeuw.x + sin( vSneeuw.y * 0.5236 ) * 0.18 ) - 0.55 ) ) );
+    float half1 = uDek - spoor, dek = uBlad > 0.5 ? smoothstep( 0.05, 0.6, op + ( ru - 0.5 ) * 0.5 + li * 0.5 ) * uDek : smoothstep( 0.3, 0.75, op ) * smoothstep( 1.0 - half1 - 0.22, 1.0 - half1 + 0.22, ru + ( 0.25 - li ) * 0.35 * uPad );
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.80, 0.85, 0.93 ) * ( 0.94 + ru * 0.12 ), dek ); }`;
+  // ruis die elke 12 meter (een stuk weg) naadloos rondloopt
+  const RUIS = `varying vec2 vSneeuw; uniform float uDek; uniform float uPad; uniform float uBlad;
+  float snH( vec2 p, float n ){ p.y = mod( p.y, n ); p = fract( p * vec2( 0.1031, 0.1137 ) + 0.37 ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x * 7.31 ); }
+  float snRuis( vec2 q, float f ){ q *= f; vec2 i = floor( q ), g = fract( q ); g = g * g * ( 3.0 - 2.0 * g ); float n = 12.0 * f; return mix( mix( snH( i, n ), snH( i + vec2( 1, 0 ), n ), g.x ), mix( snH( i + vec2( 0, 1 ), n ), snH( i + vec2( 1, 1 ), n ), g.x ), g.y ); }
+`;
+  const besneeuw = m => { if(!wit) return m; const o = m.onBeforeCompile, k = m.customProgramCacheKey; m.dek = {value:.95}; m.pad = {value:0}; m.isBlad = {value:m.isMeshLambertMaterial ? 1 : 0}; m.customProgramCacheKey = () => k() + '|wit';
+    m.onBeforeCompile = s => { o(s); s.uniforms.uDek = m.dek; s.uniforms.uPad = m.pad; s.uniforms.uBlad = m.isBlad; s.vertexShader = 'varying vec2 vSneeuw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSneeuw = position.xz;'); s.fragmentShader = RUIS + s.fragmentShader.replace('#include <normal_fragment_maps>', SN); }; return m; };
+  const nat = regen ? .68 : 1, std = (p) => besneeuw(buig(new T.MeshStandardMaterial({roughness:.95, metalness:0, vertexColors:true, ...p})));
   const metN = (n, k, ruw=.95, l=1) => std({map:wTex(n, 'tegel'), normalMap:wTex(n+'_n', 'tegel', true), normalScale:new T.Vector2(k, k), roughness:regen ? Math.min(ruw, .5) : ruw, color:new T.Color(nat*l, nat*l, nat*l*1.02)});
-  const blad = (n, l=1) => buig(new T.MeshLambertMaterial({map:wTex(n), alphaTest:.42, side:T.DoubleSide, vertexColors:true, color:new T.Color(l, l, l)}), rechteNormaal);
+  const blad = (n, l=1, t=[1, 1, 1]) => besneeuw(buig(new T.MeshLambertMaterial({map:wTex(n), alphaTest:.42, side:T.DoubleSide, vertexColors:true, color:new T.Color(l*t[0], l*t[1], l*t[2])}), rechteNormaal));
+  // bladeren in de kleur van het seizoen
+  const [k1, k2, k3] = {lente:[[1,1,1],[1.05,1.05,.95],[3.4,1.3,5]], zomer:[[1,1,1],[1,1,1],[1,1,1]], herfst:[[2.1,1.02,.4],[1.9,.72,.4],[1.6,1.15,.45]], winter:[[.85,.62,.8],[1,.66,.8],[.7,.62,.8]]}[SEIZOEN.nu()];
   const MAT = {
     klinker:metN('t_klinker', .8, .95, 1.55), gras:metN('t_gras', .55), asfalt:metN('t_asfalt', .5, .9), grind:metN('t_grind', .7), steen:metN('t_baksteen', .9, .95, 1.35), dak:metN('t_dak', 1.1, .8, 1.3),
     heg:std({map:wTex('t_heg', 'tegel')}), schors:std({map:wTex('t_schors', 'tegel')}), verf:std({roughness:.55}), metaal:std({roughness:.38, metalness:.35}),
-    tros1:blad('t_tros1', 1.9), tros2:blad('t_tros2', 1.75), tros3:blad('t_tros3', 1.75), blad:blad('t_blad', 1.1), pol:blad('t_pol', 1.15)
+    tros1:blad('t_tros1', 1.9, k1), tros2:blad('t_tros2', 1.75, k2), tros3:blad('t_tros3', 1.75, k3), blad:blad('t_blad', 1.1), pol:blad('t_pol', 1.15)
   };
+  if(wit){ for(const [k, d] of [['klinker', .62], ['grind', .66], ['asfalt', .42]]){ MAT[k].dek.value = d; MAT[k].pad.value = 1; } MAT.asfalt.pad.value = .5; MAT.pol.dek.value = .5; for(const k of ['tros1','tros2','tros3']) MAT[k].dek.value = .9; }
   // ruit: donkere kamer, gordijnen en een streep lucht; 's avonds brandt er licht
   const ruitTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); let g = x.createLinearGradient(0, 0, 0, 256);
     if(avond){ g.addColorStop(0, '#ffdf9e'); g.addColorStop(1, '#d98f3e'); } else { g.addColorStop(0, '#9db4c6'); g.addColorStop(.35, '#4e5f6b'); g.addColorStop(1, '#20272b'); } x.fillStyle = g; x.fillRect(0, 0, 256, 256);
@@ -161,15 +178,15 @@ function wereldMaak(o, veld, park, avond, regen){
   const stukken = Array.from({length:NSEG}, (_, i) => { const g = veld ? stukVeld(i) : park ? stukPark(i) : stukStraat(false, i); scene.add(g); return g; });
   const kruising = !park && !veld ? stukStraat(true, 0) : null; if(kruising){ kruising.visible = false; scene.add(kruising); } let kruisNr = -1;
   // verte: lucht en bomenrand uit de eigen parkfoto
-  const mist = new T.Color(avond ? '#34406a' : regen ? '#aeb7bf' : '#d3dee8'); scene.fog = new T.Fog(mist, avond ? 22 : regen ? 22 : 40, avond ? 120 : regen ? 105 : 150); scene.background = mist;
-  const luchtM = new T.MeshBasicMaterial({map:wTex('t_lucht', 'spiegel'), fog:false, depthWrite:false, color:avond ? '#5d6ca4' : regen ? '#a9b0b8' : '#ffffff'}); weg.push(luchtM);
+  const mist = new T.Color(avond ? '#34406a' : wit ? '#d9e0ea' : regen ? '#aeb7bf' : '#d3dee8'); scene.fog = new T.Fog(mist, avond || regen || wit ? 22 : 40, avond ? 120 : regen || wit ? 105 : 150); scene.background = mist;
+  const luchtM = new T.MeshBasicMaterial({map:wTex('t_lucht', 'spiegel'), fog:false, depthWrite:false, color:avond ? '#5d6ca4' : regen ? '#a9b0b8' : wit ? '#dfe5ee' : '#ffffff'}); weg.push(luchtM);
   { const g = new T.PlaneGeometry(330, 138); const m = new T.Mesh(g, luchtM); m.position.set(0, 52, -170); m.renderOrder = -2; scene.add(m); weg.push(g); }
-  const randT = wTex('t_bosrand', 'spiegel'), randM = buig(new T.MeshBasicMaterial({map:randT, alphaTest:.3, color:new T.Color(avond ? '#2a3450' : regen ? '#8f9a9c' : '#e8f0e4')}));
+  const randT = wTex('t_bosrand', 'spiegel'), randM = buig(new T.MeshBasicMaterial({map:randT, alphaTest:.3, color:new T.Color(avond ? wit ? '#4a5678' : '#2a3450' : wit ? '#dfe6f2' : regen ? '#8f9a9c' : '#e8f0e4')}));
   { const h = park ? 30 : 21, g = new T.PlaneGeometry(260, h, 40, 1); const u = g.attributes.uv; for(let i=0;i<u.count;i++) u.setX(i, u.getX(i)*260/(h*3.7) + .15); const m = new T.Mesh(g, randM); m.position.set(0, h/2 - .5, -90); m.frustumCulled = false; scene.add(m); weg.push(g); }
-  { const g = new T.PlaneGeometry(400, 60); const m = new T.Mesh(g, buig(new T.MeshBasicMaterial({color:avond ? '#26324a' : regen ? '#6b7a58' : '#7d9a55'}))); m.rotation.x = -Math.PI/2; m.position.set(0, -.25, -112); scene.add(m); weg.push(g); }
+  { const g = new T.PlaneGeometry(400, 60); const m = new T.Mesh(g, buig(new T.MeshBasicMaterial({color:avond ? wit ? '#56638c' : '#26324a' : wit ? '#dbe3ee' : regen ? '#6b7a58' : '#7d9a55'}))); m.rotation.x = -Math.PI/2; m.position.set(0, -.25, -112); scene.add(m); weg.push(g); }
   // licht
-  scene.add(new T.HemisphereLight(avond ? '#93a4e0' : regen ? '#d3dbe4' : '#dfeaff', avond ? '#4a4a5c' : '#a3ab7c', avond ? 1.9 : regen ? 2.5 : 2.0));
-  const zon = new T.DirectionalLight(avond ? '#8fa4e6' : regen ? '#dfe6ee' : '#fff0d2', avond ? 1.5 : regen ? 1 : 3.6); zon.position.set(7, 13, 8); zon.target.position.set(-1, 0, -9); scene.add(zon, zon.target); zon.castShadow = true;
+  scene.add(new T.HemisphereLight(avond ? '#93a4e0' : regen ? '#d3dbe4' : '#dfeaff', avond ? '#4a4a5c' : wit ? '#c3cbd8' : '#a3ab7c', avond ? 1.9 : regen ? 2.5 : 2.0));
+  const zon = new T.DirectionalLight(avond ? '#8fa4e6' : regen ? '#dfe6ee' : '#fff0d2', avond ? 1.5 : regen ? 1 : wit ? 2.7 : 3.6); zon.position.set(7, 13, 8); zon.target.position.set(-1, 0, -9); scene.add(zon, zon.target); zon.castShadow = true;
   if(WERELD.schaduw === false) zon.castShadow = false;
   { const s = zon.shadow; s.mapSize.set(1536, 1536); const c = s.camera; c.left = -15; c.right = 15; c.top = 21; c.bottom = -15; c.near = 1; c.far = 52; s.bias = -.0006; s.normalBias = .03; s.radius = 2.2; s.intensity = avond ? .7 : regen ? .55 : .88; }
   // gloed van lantaarns in de avond (rond en als lichtplas op de grond)

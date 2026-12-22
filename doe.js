@@ -87,8 +87,8 @@ function doeAai(klaar){
     beweeg:(d, dx, dy) => { if(!d.neer) return; const g = hondPlek(d), a = Math.hypot(dx, dy);
       if(!opHond(d, g)) return doeZeg(d, `Aai over ${N()} heen`);
       wild = wild*.8 + a*.2;
-      if(wild > 34){ if(Date.now()-sinds > 900){ sinds = Date.now(); S.druk = clamp(S.druk+2, 0, 100); const h = document.querySelector('#scene .hond'); if(h){ h.classList.remove('blij'); void h.offsetWidth; h.classList.add('blij'); } } return doeZeg(d, `Rustiger! Zo wordt ${hij()} wild.`); }
-      v += a/(g.w*5); doeVul(d, v);
+      if(wild > 34){ if(Date.now()-sinds > 900){ sinds = Date.now(); S.druk = clamp(S.druk+2, 0, 100); const h = document.querySelector('#scene .hond'); if(h){ h.classList.remove('blij'); void h.offsetWidth; h.classList.add('blij'); LEEF.blij(.7); } } return doeZeg(d, `Rustiger! Zo wordt ${hij()} wild.`); }
+      v += a/(g.w*5); doeVul(d, v); LEEF.aai(a/40);
       doeZeg(d, v < .4 ? 'Lekker zo…' : v < .8 ? `${N()} doet ${zijn()} ogen dicht` : 'Nog heel even…');
       if(Math.random() < a/90) hartjeOp(d);
       if(v >= 1){ doeKlaar(d, 900); }

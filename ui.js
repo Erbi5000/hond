@@ -136,6 +136,8 @@ initStart = function(){
   $('#startTekst').textContent = lijst.length ? (lijst.length>1 ? 'Bij wie ga je kijken?' : 'Fijn dat je er weer bent!') : 'Kies een pup, geef hem een naam en zorg ervoor. Uitlaten, spelen, trainen en zindelijk maken. Net als echt!';
   const held = lijst[0] || {ras:'golden', kleur:'lg'};
   $('#hero').innerHTML = hondBeeld(held.ras, held.kleur, 'zit', lijst[0] ? 1 : 1, null);
+  seizoenHeld();
+  LEEF.toon($('#hero'), fotoNaam(held.ras, held.kleur, 'zit', 1), null, {hard:true});
   $('#gLijst').innerHTML = lijst.map(g => { const [t,k] = toestand(g);
     return `<button class="dierkaart" data-ga="${g.ras}"><span class="rondje">${portretHtml(g)}</span><span class="dk"><b>${esc(g.naam)}</b><small>${RASSEN[g.ras].naam} · dag ${g.dag}</small><em class="${k}">${t}</em></span><i class="pijl"></i></button>`; }).join('');
   $('#gLijst').onclick = e => { const b = e.target.closest('[data-ga]'); if(b) openHond(b.dataset.ga, !!(S && S.ras!==b.dataset.ga)); };

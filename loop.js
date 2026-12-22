@@ -74,9 +74,9 @@ function startLoop(o, klaar){
   const duur = tik ? 26 : clamp(26 + o.min*1.1, 32, 80);
   const v0 = (o.pup > .68 ? 5.6 : 6.6) + o.trek*.3;                     // meter per seconde
   const lijn = !veld || !!o.lijn;
-  const weer = o.weer || (kans(.28) ? 'regen' : 'droog'), avond = !!o.avond;
+  const wit = o.weer ? o.weer === 'sneeuw' : SEIZOEN.sneeuw(), weer = o.weer || (wit ? kans(.75) ? 'sneeuw' : 'droog' : kans(.28) ? 'regen' : 'droog'), avond = !!o.avond;
   // de 3D-wereld (wereld.js) ligt onder het doorzichtige tekenvel; zonder WebGL tekent dit bestand alles zelf
-  const W3 = wereldMaak(o, veld, park, avond, weer === 'regen');
+  const W3 = wereldMaak(o, veld, park, avond, weer === 'regen', wit);
   if(W3) cv.parentNode.insertBefore(W3.cv, cv);
   const X = {snoep:0, sprongen:0, besteCombo:0, bots:0};
   const opdr = kiesOpdracht(duur, localStorage.getItem('hond.opdracht')); try{ localStorage.setItem('hond.opdracht', opdr.id); }catch(_){}
@@ -154,7 +154,7 @@ function startLoop(o, klaar){
   $('#mStop').onclick = () => eind(true);
   // ---- soorten (maten in meters)
   const HOOG = park ? (veld ? ['tak2','bank','heg'] : ['bank','zak']) : ['zak','fiets','bak'];
-  const LAAG = weer === 'regen' ? ['plas','plas','tak'] : ['plas','tak','blad'];
+  const LAAG = weer === 'regen' ? ['plas','plas','tak'] : wit ? ['tak'] : ['plas','tak','blad'];
   const MAAT = {plas:{w:1, hh:.12}, tak:{w:1, hh:.3}, blad:{w:.8, hh:.3}, zak:{w:.65, hh:.7}, fiets:{w:.7, hh:1.1}, bak:{w:.65, hh:1.1}, bank:{w:1.1, hh:.9}, heg:{w:.95, hh:.7}, duif:{w:.35, hh:.35, duif:true}, snoep:{w:.38, hh:.3}, bal:{w:.4, hh:.3}};
   function eind(afgebroken){
     if(einde) return; einde = true; miniStop(); M.weg(); if(W3) setTimeout(() => W3.weg(), 0); removeEventListener('keydown', toets);
@@ -466,9 +466,14 @@ function startLoop(o, klaar){
     if(stopT > 0 && stopSoort === 'plas'){ ctx.fillStyle = 'rgba(200,185,80,.5)'; ctx.beginPath(); ctx.ellipse(hp.x + hw*.45, hp.y + 2, hw*.28*(1.9 - stopT), hw*.09, 0, 0, 7); ctx.fill(); }
     if(poep && stopSoort === 'poep' && !opgeruimd && ev && ev.k === 'poep') tekenDrol(ctx, hp.x + hw*.72, hp.y, hw*.13);
     if(lijn){ const strak = ev && !ev.af && (ev.k === 'trek' || ev.k === 'kat') && ev.z < 12; lijntje(W*.74 + (strak ? rnd(-1.5,1.5) : 0), H + 12, nek.x, nek.y, strak ? 0 : stil ? 90 : 62 + Math.sin(h.fase)*7); }
-    if(weer === 'regen') regenen(W, H, dt);
+    if(weer === 'regen') regenen(W, H, dt); else if(weer === 'sneeuw') sneeuwen(W, H, dt);
     balken(W, H, dt);
   }
+  // vlokken in de ruimte: ze dwarrelen omlaag en komen naar je toe als je loopt
+  const vlokken = weer === 'sneeuw' ? Array.from({length:170}, () => [rnd(-6,6), rnd(0,5.5), rnd(.5,17), rnd(0,7)]) : []; let vlokA = 0;
+  function sneeuwen(W, H, dt){ const v = clamp(afstand - vlokA, 0, .6); vlokA = afstand; ctx.fillStyle = '#fff';
+    for(const f of vlokken){ f[1] -= dt*(.9 + (f[3]%1)*.5); f[0] += Math.sin(t*1.3 + f[3])*dt*.5; f[2] -= v; if(f[2] < -1.5) f[2] += 18; if(f[1] < 0) f[1] += 5.5;
+      const q = proj(f[0], f[2], f[1]); if(q.x < -20 || q.x > W + 20 || q.y < -20 || q.y > H + 20) continue; ctx.globalAlpha = clamp((f[2] + 1.5)/1.5, 0, 1)*(avond ? .75 : .9); ctx.beginPath(); ctx.arc(q.x, q.y, clamp(P.ppm*q.s*.017, .8, 5), 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   function regenen(W, H, dt){ ctx.strokeStyle = 'rgba(225,235,245,.4)'; ctx.lineWidth = 1.2; ctx.beginPath(); for(const r of regen){ r[1] += dt*1.7*r[2]; if(r[1] > 1.05){ r[1] = -.05; r[0] = Math.random(); } const x = r[0]*W, y = r[1]*H; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 20*r[2]); } ctx.stroke(); }
   MINI.raf = requestAnimationFrame(n => { last = n; stap(n); });
   if(TEST) startLoop.kijk = () => ({info:W3 && {d:W3.info().calls, tri:W3.info().triangles}, vooruit:(sec, tot) => { blind = true; for(let i=0;i<sec*30 && !einde && !(tot && tot());i++) stap(last + 33); last = performance.now(); blind = false; }, t, duur, ev, plan, h, X, dingen, goed, momenten, kiezen, opdr});

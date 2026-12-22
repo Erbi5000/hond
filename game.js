@@ -51,7 +51,7 @@ function dlg(html, opts={}){
   const box = $('#dlgbox'); box.innerHTML = html; $('#dlg').hidden = false; box.scrollTop = 0; $('#toast').hidden = true;
   box.onclick = opts.onclick || null;
 }
-function sluit(){ $('#dlg').hidden = true; $('#dlgbox').onclick = null; render(); }
+function sluit(){ $('#dlg').hidden = true; $('#dlgbox').onclick = null; render(); if(naarBak.straks){ naarBak.straks = false; naarBak(); } }
 let toastT;
 function toast(t){ const el=$('#toast'); el.innerHTML=t; el.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>el.hidden=true, 3000); }
 function expert(t, soort=''){ return `<div class="expert ${soort}"><div class="av">🐶</div><div>${t}</div></div>`; }
@@ -230,6 +230,7 @@ function beweeg(){
   if(!S || !$('#dlg').hidden || document.hidden || !$('#sSpel').classList.contains('on') || (typeof doeNu!=='undefined' && doeNu)) return;
   if(huidigePose()==='slaap') return;
   pos = pos || plekken();
+  if(LEEF.kan() && ART.has('k_mand')) return wandel();
   if(kans(.35)) return;
   const r = Math.random();
   const pose = r < .55 ? 'staan' : r < .8 ? 'zit' : 'lig';
@@ -238,18 +239,49 @@ function beweeg(){
   renderHond(true);
 }
 setInterval(beweeg, 3200);
+// ---------- echt lopen door de kamer (levend.js) ----------
+// Een hond doet niet elke drie seconden iets anders: hij kiest een plek, loopt erheen en blijft daar even.
+let loopNaar = null, rustTot = 0;
+function wandel(naar){
+  if(loopNaar || (!naar && performance.now() < rustTot)) return;
+  const x = naar ? naar.x : clamp(pos.x + rnd(14, 38)*(pos.x > 66 ? -1 : pos.x < 36 ? 1 : kans(.5) ? 1 : -1), 26, 80), d = naar && naar.d !== undefined ? naar.d : hondDiep(x);
+  if(Math.abs(x - pos.x) < 5){ rustTot = performance.now() + 2500; return; }
+  const moe = S.energie < 35, vol = S.blaas >= 85, r = Math.random();
+  loopNaar = {x0:pos.x, d0:pos.d, x, d, f:0, daarna:naar && naar.pose || (vol ? 'staan' : r < (moe ? .15 : .4) ? 'staan' : r < (moe ? .4 : .75) ? 'zit' : 'lig'), snel:vol ? 1.5 : moe ? .7 : clamp(.85 + S.druk/160, .8, 1.5), klaar:naar && naar.klaar, wacht:pos.pose === 'staan' ? .05 : .35};
+  pos.pose = 'staan'; pos.flip = x < pos.x; renderHond(true);
+}
+LEEF.stap = dt => {
+  if(!loopNaar) return; const h = document.querySelector('#hondLaag .hond'), w = loopNaar;
+  if(!S || !h || !pos || huidigePose() === 'slaap' || pos.in){ loopNaar = null; LEEF.loopt(false); return; }
+  if((w.wacht -= dt) > 0) return;
+  const b = hondBreedte()*vloer(pos.x, pos.d).s, dx = w.x - w.x0, dd = w.d - w.d0, lang = Math.max(1, Math.hypot(dx, dd*30)), stap = w.snel*b*dt*Math.min(1, .35 + w.f*lang/b*2, .3 + (1 - w.f)*lang/b*1.6);   // rustig op gang en weer tot stilstand
+  LEEF.loopt(w.f*lang < lang - b*.12); LEEF.stapje(stap/b); w.f = Math.min(1, w.f + stap/lang); pos.x = w.x0 + dx*w.f; pos.d = w.d0 + dd*w.f; zetHond(h);
+  if(w.f >= 1){ loopNaar = null; LEEF.loopt(false); rustTot = performance.now() + (S.blaas >= 85 ? 700 : rnd(3500, 9000)); const p = w.daarna; if(p !== 'staan') setTimeout(() => { if(!loopNaar && pos && !pos.in && pos.pose === 'staan' && (typeof doeNu === 'undefined' || !doeNu)){ pos.pose = p; renderHond(true); } }, 260); if(w.klaar) w.klaar(); }
+};
+function zetHond(h){ const q = vloer(pos.x, pos.d), w = hondBreedte()*q.s*SCF, l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45); h.style.left = l + '%'; h.style.top = q.t + '%'; h.style.width = w + '%'; h.style.zIndex = Math.round(q.t*10); }
+// hoe voelt hij zich? Dat zie je aan staart, kop, ogen en adem.
+function gemoed(){
+  const g = LEEF.gemoed, ziek = Object.keys(S.ziek).some(k => !S.ziek[k].beh), sip = ziek ? 1 : S.buik < 20 || S.energie < 18 ? .6 : 0;
+  g.sip = sip; g.blij = sip ? .05 : clamp(.12 + S.bandje/260 + S.druk/400, .1, .6); g.druk = clamp(S.druk/100, 0, 1); g.hijg = !sip && S.druk > 80; LEEF.licht = S.dd === 2 ? .94 : 1;
+}
+// kijk je vinger (of muis) na
+let kijkT = 0; const kijkNa = e => { const t = performance.now(); if(t - kijkT < 60 || !S || !$('#sSpel').classList.contains('on')) return; kijkT = t; LEEF.kijk(e.clientX, e.clientY); };
+$('#scenebox').addEventListener('pointermove', kijkNa); $('#scenebox').addEventListener('pointerdown', kijkNa);
 function renderHond(anim){
   const laag = $('#hondLaag'); if(!laag) return;
-  pos = pos && !huidigePose() && !pos.in && pos.pose !== 'slaap' ? pos : plekken();
+  pos = pos && !huidigePose() && !pos.in && pos.pose !== 'slaap' ? pos : plekken(); gemoed();
   if(pos.in && ART.has('k_mand')) return hondInBench(laag);
   const q = vloer(pos.x, pos.d), w = pos.in ? Math.min(16, hondBreedte()*q.s) : hondBreedte() * q.s * SCF, wn = wens();
   const l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45), fn = fotoNaam(S.ras, S.kleur, pos.pose, pupF());
   const schaduw = fn ? `<span class="foto slag" style="--f:${fotoF(fn)};--sk:${pos.flip?-48:48}deg"><img src="art/${fn}.webp" alt=""></span><i class="grond ${pos.pose}"></i>` : '';
-  laag.innerHTML = `<div class="hond ${anim&&pos.pose==='staan'?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div style="transform:scaleX(${pos.flip?-1:1})">${schaduw}${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+  if(renderHond.vorig !== pos) loopNaar = null; renderHond.vorig = pos;
+  laag.innerHTML = `<div class="hond ${anim&&pos.pose==='staan'&&!LEEF.kan()?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div class="lijf${pos.flip?' omgedraaid':''}" style="transform:scaleX(${pos.flip?-1:1})">${schaduw}${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+  LEEF.toon(laag.querySelector('.lijf'), fn, KLEUR_BAND[S.band], {schaduw:pos.flip ? -1 : 1});
 }
 function hondInBench(laag){
   const g = benchGroot(), wn = wens();
-  laag.innerHTML = `<div class="hond inbench" style="left:${g.l + g.b*BENCH.hondX}%;top:${g.t + g.b*BENCH.hoog*BENCH.hondY}%;width:${g.b*BENCH.hond}%;z-index:600"><div style="transform:scaleX(-1)"><i class="grond slaap"></i>${hondPic('slaap')}</div><span class="zzz">z z z</span>${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+  laag.innerHTML = `<div class="hond inbench" style="left:${g.l + g.b*BENCH.hondX}%;top:${g.t + g.b*BENCH.hoog*BENCH.hondY}%;width:${g.b*BENCH.hond}%;z-index:600"><div class="lijf omgedraaid" style="transform:scaleX(-1)"><i class="grond slaap"></i>${hondPic('slaap')}</div><span class="zzz">z z z</span>${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+  LEEF.toon(laag.querySelector('.lijf'), fotoNaam(S.ras, S.kleur, 'slaap', pupF()), KLEUR_BAND[S.band]);
 }
 // de camera rijdt naar de bench toe als de hond daar slaapt, en weer terug als hij wakker is
 function benchCamera(){
@@ -302,6 +334,7 @@ function render(){
   h += `<div id="hondLaag"></div>`;
   if(nacht) h += `<div class="nacht"></div>`;
   sc.innerHTML = h;
+  if(foto) seizoenKamer(sc, nacht ? 'nacht' : avond ? 'avond' : '');
   fitScene();
   renderHond(false); benchCamera();
   naamkaart(); $('#hint').innerHTML = hint();
@@ -396,8 +429,27 @@ $('#scene').onclick = e => {
   const w = e.target.closest('[data-wens]'); if(w){ SFX.speel('klik'); return actie(w.dataset.wens); }
   // ook als de hond er net voor staat
   if(document.elementsFromPoint(e.clientX, e.clientY).some(x => x.dataset && x.dataset.plas)) return opruimen();
-  const d = e.target.closest('.hond'); if(d) knuffel();
+  const d = e.target.closest('.hond'); if(d) return knuffel();
+  kom(e);
 };
+// tik op de vloer: je roept je hond naar je toe (een eigenwijze hond denkt er soms even over na)
+function kom(e){
+  if(!LEEF.kan() || !pos || pos.in || huidigePose() === 'slaap' || (typeof doeNu !== 'undefined' && doeNu)) return;
+  const r = $('#scene').getBoundingClientRect(), x = (e.clientX - r.left)/r.width*100, y = (e.clientY - r.top)/r.height*100; if(y < 56) return;
+  SFX.speel('fluit'); LEEF.scheef();
+  if(!S.stats.kom || kans(.06*E('koppig')*(1 - S.bandje/140)) === false){
+    const eerst = !S.stats.kom; S.stats.kom = (S.stats.kom||0) + 1;
+    loopNaar = null; rustTot = 0; const nx = clamp(x, 26, 80), nd = heeft('mand') ? clamp((y - 57)/37, .1, .66) : clamp((y - 57)/37, .1, .95);
+    if(Math.abs(nx - pos.x) >= 5) wandel({x:nx, d:heeft('mand') && nd > .16 && nd < .46 ? .48 : nd, pose:'zit', klaar:() => LEEF.blij(.6)}); else LEEF.blij(.5);
+    if(eerst) toast(`Tik op de vloer en ${N()} komt naar je toe.`);
+  } else toast(pick([`${N()} kijkt je aan en denkt er nog even over na.`, `${N()} heeft net iets heel interessants geroken. Roep nog eens.`]));
+}
+// na het vullen loopt hij naar zijn bak en eet of drinkt met zijn kop omlaag
+function naarBak(){
+  if(!LEEF.kan() || !heeft('bakken') || !pos || pos.in || huidigePose() === 'slaap') return;
+  loopNaar = null; const eet = () => { let n = 0; const k = setInterval(() => { if(++n > 9 || loopNaar || !pos || pos.pose !== 'staan'){ clearInterval(k); return; } LEEF.v.dx = -.1; LEEF.v.dy = n % 2 ? 1.25 : 1.05; LEEF.v.dt = .22; LEEF.v.volg = .7; if(n % 2) klank('brok'); }, 360); };
+  pos.x = Math.max(pos.x, 46); wandel({x:heeft('mand') ? 37 : 34, d:.6, pose:'staan', klaar:eet});
+}
 function opruimen(){
   const ops = [
     ['rustig','Rustig opruimen met keukenpapier en geurverwijderaar','goed', `Goed zo. Zonder geur ruikt ${hij()} de plek niet meer en plast ${hij()} daar niet nog eens.`, ()=>{}],
@@ -496,7 +548,7 @@ function eten(){
     const b = e.target.closest('.choice'); if(!b || document.querySelector('.choice.sel')) return;
     const o = b.dataset.o;
     if(o==='maal' && magEten() && kanDoen()){
-      return doeBak('voer', r => { if(!r){ render(); return; } const uit = etenKies(r==='te' ? 'veel' : 'maal', true); save(); render(); dlg(`<h2>🍖 Eten</h2>${uit}${ok()}`); });
+      return doeBak('voer', r => { if(!r){ render(); return; } const uit = etenKies(r==='te' ? 'veel' : 'maal', true); save(); render(); dlg(`<h2>🍖 Eten</h2>${uit}${ok()}`); naarBak.straks = true; });
     }
     b.classList.add('sel');
     $('#uitleg').innerHTML = etenKies(o) + ok(); save();
@@ -578,7 +630,7 @@ function uitlaten(){
   }});
   info();
 }
-const seizoenTeek = () => { const mnd = new Date().getMonth(); return mnd>=2 && mnd<=9; };
+const seizoenTeek = () => { const mnd = vandaag().getMonth(); return mnd>=2 && mnd<=9; };
 function wandelKlaar({route, min, spel, res}){
   show('sSpel');
   S.t.uitlaat = true; S.stats.wandel++; tel('uit'); S.td.wandel += min; S.stats.km += min*.07;
@@ -596,6 +648,7 @@ function wandelKlaar({route, min, spel, res}){
     h += `<div class="card"><b>Jouw wandeling ${'⭐'.repeat(res.sterren||0)}</b><br>${res.plas?'✅ Geplast<br>':''}${res.poep?(res.opgeruimd?'✅ Poep opgeruimd met een zakje<br>':'❌ Poep laten liggen! Dat mag niet.<br>'):''}${res.momenten?`🧠 ${res.goed} van ${res.momenten} slimme keuzes onderweg<br>`:''}🦴 ${res.snoep} botjes · 🏁 ${res.afstand} meter</div>`;
     S.k.lijn = clamp((S.k.lijn||0) + (res.goed||0)*.6, 0, 100); S.bandje = clamp(S.bandje + (res.goed||0)*.5, 0, 100); zetSter('uit', res.sterren);
     if(res.weer==='regen') h += expert(`Het regende! Wrijf ${N()} thuis droog met een handdoek, ook zijn poten.`);
+    if(res.weer==='sneeuw') h += expert(`Wat een sneeuw! Spoel de poten van ${N()} thuis af met lauw water en droog ze goed. Strooizout prikt, en sneeuwklontjes tussen de tenen doen pijn.`);
     S.td.snoep += Math.floor(res.snoep/4); S.stats.botjes = (S.stats.botjes||0) + res.snoep;
     if(res.poep && !res.opgeruimd) h += leer('poep');
   } else h += `<p>${N()} heeft lekker gesnuffeld, geplast en gepoept. Jij hebt de poep opgeruimd.</p>`;
@@ -878,7 +931,7 @@ function gebeurtenissen(){
     ['zandbak','Een eigen graafbak maken','goed', 'Slim! Graven mag, maar dan alleen daar.', ()=>{ S.druk -= 8; }]
   ], 'ontsnap');
   if(R.kort==='berner'){
-    const mnd = new Date().getMonth();
+    const mnd = vandaag().getMonth();
     if(mnd >= 4 && mnd <= 8 && S.dd===1) add(3, '☀️ Wat is het warm!', `Het is 28 graden. ${n} ligt hijgend op de koele tegels in de gang.`, [
       ['laat',`Pas vanavond laat wandelen, en nu een natte handdoek en vers water`,'goed', `Precies. Een berner met zijn dikke vacht kan heel slecht tegen hitte.`, ()=>{ S.energie += 5; }],
       ['nu',`Nu een flinke wandeling maken, dan is ${hij()} lekker moe`,'fout', `Gevaarlijk! In de middaghitte kan ${hij()} oververhit raken. Wandel vroeg of laat.`, ()=>{ S.energie -= 15; S.bandje -= 3; }],
@@ -917,8 +970,7 @@ function gebeurtenissen(){
     ['spring',`${Hem()} laten opspringen, dat is schattig`,'kan', `Nu nog wel. Maar als ${hij()} ${R.volw} kilo is, niet meer! ${R.volw>=20?'Dan duwt hij iemand omver.':''}`, ()=>{ S.spring = (S.spring||0)+1; }],
     ['iedereen','Alle vriendinnen tegelijk uitnodigen','fout', 'Veel te druk voor een pup. Eén voor één.', ()=>{ S.soc -= 2; S.energie -= 15; }]
   ]);
-  const d = new Date(); const vw = (d.getMonth()===11 && d.getDate()>=27) || (d.getMonth()===0 && d.getDate()<=2);
-  if(vw) add(5, '🎆 Knal!', `Buiten knalt vuurwerk. ${n} trilt en kruipt onder de bank.`, [
+  if(SEIZOEN.vuurwerk()) add(5, '🎆 Knal!', `Buiten knalt vuurwerk. ${n} trilt en kruipt onder de bank.`, [
     ['hol',`Gordijnen dicht, muziek aan, en ${zijn()} bench afdekken als veilig hol`,'goed', 'Goed! Laat hem zelf kiezen waar hij zich veilig voelt. Je mag hem rustig troosten.', ()=>{ S.bandje += 4; }],
     ['buiten',`Lekker buiten kijken naar het vuurwerk, dan went ${hij()} eraan`,'fout', 'Veel te eng! Rond oud en nieuw alleen kort uitlaten, aan de lijn.', ()=>{ S.soc -= 8; }],
     ['negeer','Hem met rust laten onder de bank','kan', 'Mag. Hij zoekt zelf een veilige plek.', ()=>{}]
@@ -1090,7 +1142,7 @@ function volgende(){
 function naDagdeel(v, gemistDagen=0){
   pos = null; save(); render();
   if(S.dd === 0 || v.length || gemistDagen) return ochtend(v, gemistDagen);
-  const g = kans(.55) ? gebeurtenissen() : null;
+  const g = seizoenGebeurtenis() || (kans(.55) ? gebeurtenissen() : null);
   if(g) return toonGebeurtenis(g);
   sluit();
 }
