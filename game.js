@@ -102,6 +102,7 @@ function initStart(){
 }
 function openHond(ras, wissel){
   S = load(ras); zetRas(); try{ localStorage.setItem('hond.actief', ras); }catch(_){}
+  if(S._winkel){ show('sStart'); return stapSpullen(true); }   // was nog boodschappen aan het doen
   show('sSpel'); $('#dlg').hidden = true; pos = null;
   const voor = S.dag*4 + S.dd;
   tick(); render();
@@ -149,7 +150,7 @@ function stapUiterlijk(){
     if(e.target.id==='bVerder'){
       const n = $('#naam').value.trim();
       if(!n){ $('#uitleg').innerHTML = expert('Geef je pup een naam.','bad'); return; }
-      S.naam = n; stapSpullen(true);
+      S.naam = n; S._winkel = true; save(); stapSpullen(true);
     }
   }});
 }
@@ -175,11 +176,12 @@ function stapSpullen(eerste){
     const id = b.dataset.i, it = SPULLEN[id];
     if(heeft(id)){ if(!eerste) return toast('Dat heb je al.'); delete S.spullen[id]; }
     else { S.spullen[id] = true; if(!eerste) betaal('Spullen', it.prijs); }
-    b.classList.toggle('on', heeft(id));
+    b.classList.toggle('on', heeft(id)); if(eerste) save();
     $('#uitleg').innerHTML = `<p><b>${it.em} ${it.naam}</b></p>` + oordeelHtml(it.fout?'fout':it.nodig?'goed':'kan', it.uitleg);
   }});
 }
 function start(){
+  delete S._winkel;
   betaal('Pup (bij de fokker)', R.prijs);
   betaal('Spullen', Object.keys(S.spullen).reduce((a,id)=>a+SPULLEN[id].prijs,0));
   const n = nu(); S.realPos = n.pos; S.dd = n.dd; S.dagStart = n.dag;
@@ -1226,18 +1228,20 @@ $('#bMenu').onclick = () => {
     <button class="choice" data-m="loop"><div class="em">🎮</div><div><b>Uitlaten oefenen</b><span>Zonder dat het telt</span></div></button>
     <button class="choice" data-m="gooi"><div class="em">🥏</div><div><b>Gooispel oefenen</b><span>Zonder dat het telt</span></div></button>
     <button class="choice" data-m="geluid"><div class="em">${SFX.aan()?'🔊':'🔇'}</div><div><b>Geluid ${SFX.aan()?'uit':'aan'}zetten</b><span>Blaffen, slurpen en plingen</span></div></button>
+    <button class="choice" data-m="mee"><div class="em">🎒</div><div><b>Puppy meenemen</b><span>Code maken voor een ander toestel of als reserve</span></div></button>
     <button class="choice" data-m="opnieuw"><div class="em">🔄</div><div><b>Opnieuw beginnen</b><span>${N()} gaat naar een nieuw baasje</span></div></button>
   </div><div id="uitleg"></div><div class="row"><button class="btn ghost" onclick="sluit()">Terug</button></div>`, {onclick: e => {
     const b = e.target.closest('.choice'); if(!b) return;
     const k = b.dataset.m;
     if(k==='geluid'){ SFX.zet(!SFX.aan()); SFX.speel('pling'); $('#bMenu').onclick(); return; }
+    if(k==='mee') return meeDlg();
     if(k==='start'){ save(); $('#dlg').hidden = true; initStart(); show('sStart'); }
     if(k==='loop'){ $('#dlg').hidden = true; startLoop({kg:S.kg, min:15, route:pick(['straat','park','veld']), ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, poep:true, blaas:80, jacht:E('jacht'), trek:E('energie'), oefen:true}, () => { show('sSpel'); render(); }); }
     if(k==='gooi'){ $('#dlg').hidden = true; startGooi({kg:S.kg, ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, volw:m()>=12, snel:E('energie'), apport:SPELLEN.apport.leuk[S.ras], koppig:E('koppig'), oefen:true}, () => { show('sSpel'); render(); }); }
     if(k==='opnieuw'){
       $('#uitleg').innerHTML = expert(`Een hond ruil je niet zomaar in. ${N()} is aan jou gewend. Als je echt niet meer voor een hond kunt zorgen, zoek je samen met je ouders een goed nieuw thuis.`,'bad')
         + `<p>Typ <b>${N()}</b> om te bevestigen:</p><input class="namein" id="bev" autocomplete="off"><div class="row"><button class="btn alt" id="bWeg">Opnieuw beginnen</button></div>`;
-      $('#bWeg').onclick = ev => { ev.stopPropagation(); if($('#bev').value.trim().toLowerCase() !== S.naam.toLowerCase()) return toast('Typ de naam precies over.'); localStorage.removeItem(keyVan(S.ras)); S = null; $('#dlg').hidden = true; initStart(); show('sStart'); };
+      $('#bWeg').onclick = ev => { ev.stopPropagation(); if($('#bev').value.trim().toLowerCase() !== S.naam.toLowerCase()) return toast('Typ de naam precies over.'); wisHond(S.ras); S = null; $('#dlg').hidden = true; initStart(); show('sStart'); };
     }
   }});
 };

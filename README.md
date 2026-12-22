@@ -31,3 +31,4 @@ Verzorgspel: kies een puppy (Duitse herder, Siberische husky, golden retriever, 
 - v19 (22 dec): nieuw app-icoon (Berner-puppy, gemaakt met beeldtools/icoon.py). Cache hond-v19.
 - v20 (22 dec): eigen 3D-handen (`ic_hand` rug, `ic_vuist` touw, `ic_palm` pootje) en slapen in de bench met camera dichterbij (`benchGroot`, `benchCamera` in game.js). Cache hond-v20.
 - v21 (22 dec): wit tussen poten en langs de vacht weggehaald bij alle rassen (beeldtools/wit/weg.py). Portretrondjes gecentreerd. Cache hond-v21.
+- v22 (22 dec): `bewaar.js`: reservekopie in IndexedDB met automatisch herstel, controle of bewaren lukt, puppycode om een hond mee te nemen (iOS: app op het beginscherm heeft eigen opslag), tips op iPhone, en een puppy wordt al bij de naam bewaard. In de Claude-link op iOS een waarschuwing (opslag in een iframe is daar niet blijvend, WebKit-bug 181850). Cache hond-v22.

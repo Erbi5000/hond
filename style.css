@@ -391,7 +391,7 @@ html,body{background:var(--bg)}
 .dk .goed{color:#4a7d2b}.dk .warn{color:#a85f0d}.dk .bad{color:#b43a26}
 .pijl{width:13px;height:13px;border:solid #b98148;border-width:4px 4px 0 0;border-radius:2px;transform:rotate(45deg);margin-right:5px}
 #sStart .fsbtn{color:#80603f}
-.voet{display:flex;gap:16px}
+.voet{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
 /* v13: zelf doen (doe.js) */
 #doe{position:absolute;inset:0;z-index:3000;touch-action:none;overflow:hidden;cursor:none}
 #doe canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -487,3 +487,8 @@ canvas.wereld{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scene .hond.inbench{transition:none}
 @keyframes groei{from{transform:scale(.55)}to{transform:none}}
 .scene.dichtbij .nacht{background:radial-gradient(ellipse at 50% 55%,rgba(24,24,80,.18),rgba(8,8,35,.62))}
+/* puppycode en tip op het beginscherm */
+.starttip{margin:0;padding:10px 14px;font-size:14px;line-height:1.35;text-align:center}
+.codevak{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:2px solid #d2b48c;border-radius:12px;background:#fffdf6;color:#4a2a10;font:600 16px/1.3 ui-monospace,monospace;resize:none;word-break:break-all}
+.choice .rondje{width:52px;height:52px}
+.starttip a{color:#a34a10;font-weight:900}

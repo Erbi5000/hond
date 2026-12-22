@@ -21,9 +21,10 @@
     <h1 class="bord"><span>Mijn Puppy</span></h1>
     <p class="sub" id="startTekst">Kies een pup, geef hem een naam en zorg ervoor. Uitlaten, spelen, trainen en zindelijk maken. Net als echt!</p>
     <div id="gLijst"></div>
+    <p class="kaart starttip" id="startTip" hidden></p>
     <button class="btn big" id="bNieuw">Kies je puppy</button>
     <button class="btn ghost" id="bStop">Afsluiten</button>
-    <div class="voet"><button class="fsbtn" data-fs>Volledig scherm</button></div>
+    <div class="voet"><button class="fsbtn" id="bMee">Puppy meenemen</button><button class="fsbtn" data-fs>Volledig scherm</button></div>
   </div>
 </section>
 <section id="sSpel" class="screen">
@@ -65,6 +66,7 @@
 <script src="ui.js"></script>
 <script src="doe.js"></script>
 <script src="proef.js"></script>
+<script src="bewaar.js"></script>
 <script>
 if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 </script>

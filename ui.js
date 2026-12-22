@@ -92,7 +92,7 @@ const _actie = actie;
 actie = function(a){ if(a==='kijk') return kijken(); return _actie(a); };
 
 // ---------- balk onderaan ----------
-function naarKamer(){ if(S) save(); $('#dlg').hidden = true; show('sStart'); initStart(); }
+function naarKamer(){ if(S && S.naam) save(); $('#dlg').hidden = true; show('sStart'); initStart(); }
 $('#bKamer').onclick = naarKamer;
 $('#bZorg').onclick = () => doelenDlg();
 $('#bSpullen').onclick = () => actie('regel');
@@ -100,12 +100,12 @@ $('#bSpullen').onclick = () => actie('regel');
 // ---------- afsluiten ----------
 // Een webapp mag zichzelf niet op elk toestel sluiten. Lukt het niet, dan blijft een rustig afscheidsscherm staan.
 function afsluiten(){
-  if(S) save();
+  if(S && S.naam) save();
   if(SFX.ctx){ SFX.ctx.close().catch(()=>{}); SFX.ctx = null; }
   const actief = ALLE_IDS.map(load).filter(Boolean).find(g => g.ras === localStorage.getItem('hond.actief')) || ALLE_IDS.map(load).find(Boolean);
   const d = document.createElement('div'); d.id = 'dag';
   d.innerHTML = `${actief ? hondBeeld(actief.ras, actief.kleur, 'slaap', 1, null) : ''}<h2>Tot straks!</h2>
-    <p>${actief ? `Alles is bewaard. ${esc(actief.naam)} gaat lekker rusten.` : 'Tot de volgende keer.'}</p><p class="small" hidden>Je kunt de app nu wegvegen.</p><button class="btn" hidden>Toch nog even spelen</button>`;
+    <p>${actief ? LOS_ZAND ? `Op een iPhone kan deze versie ${esc(actief.naam)} vergeten. Maak eerst een puppycode bij "Puppy meenemen".` : bewaardOk ? `Alles is bewaard. ${esc(actief.naam)} gaat lekker rusten.` : 'Let op: bewaren lukt niet op dit toestel. Maak eerst een puppycode.' : 'Tot de volgende keer.'}</p><p class="small" hidden>Je kunt de app nu wegvegen.</p><button class="btn" hidden>Toch nog even spelen</button>`;
   document.body.append(d);
   const terug = () => { document.removeEventListener('visibilitychange', weer); d.remove(); };
   const weer = () => { if(!document.hidden) terug(); };   // later weer geopend: gewoon verder
@@ -121,6 +121,7 @@ $('#bStop').onclick = afsluiten;
 function toestand(g){
   const s0 = S; S = g; zetRas();
   try{
+    if(S._winkel) return ['Wacht op de boodschappen','warn'];
     if(Object.keys(S.ziek).some(k=>!S.ziek[k].beh)) return ['Voelt zich niet goed','bad'];
     if(S.blaas >= 85) return ['Moet nodig plassen!','bad'];
     if(S.buik < 30) return ['Heeft honger','warn'];
