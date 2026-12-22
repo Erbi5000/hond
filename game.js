@@ -75,8 +75,10 @@ function fotoNaam(ras, kleur, pose, pup){
 }
 // beeld met gekleurde halsband (masker) of mand
 // breedte t.o.v. staan voor beelden van een ander vel (prompt 13)
-const FOTO_F = {v_zit:.84, v_slaap:1, p_lig:1.12};
-const fotoF = n => FOTO_F[n.split('_').slice(-2).join('_')] || 1;
+// Elke foto is op de hond zelf afgesneden, dus even breed is niet even groot. Deze maten (gemeten aan de kop, staan = 1)
+// zorgen dat dezelfde hond in elke houding even groot blijft: [zit, lig] per ras en leeftijd (p = pup, v = volwassen).
+const FOTO_F = {herder_p:[.9,1.08], herder_v:[.79,1.21], husky_p:[.82,1.18], husky_v:[.72,1.11], golden_p:[.91,1.02], golden_v:[.75,1.0], aussie_p:[.87,1.08], aussie_v:[.81,1.15], tekkel_p:[.88,.86], tekkel_v:[.75,1.09], berner_p:[.85,1.11], berner_v:[.79,1.05]};
+const fotoF = n => { const [ras, , maat, houding] = n.split('_'), f = FOTO_F[ras + '_' + maat] || [.87, 1.08]; return houding === 'zit' ? f[0] : houding === 'lig' ? f[1] : houding === 'slaap' ? .86 : 1; };
 function kleurBeeld(n, kleur, cls=''){
   const m = kleur && ART.has(n + '_m') ? `<i style="-webkit-mask-image:url(art/${n}_m.webp);mask-image:url(art/${n}_m.webp);background:${kleur}"></i>` : '';
   const f = cls ? 1 : fotoF(n), st = f !== 1 ? ` style="--f:${f}"` : '';
@@ -203,6 +205,8 @@ function welkom(){
 let pos = null;
 // vloer: x 0..100, diepte 0 (achter) .. 1 (voor) → top% van 64 tot 94
 // kamerfoto (v12): achterwand bij 57%, voorkant onderaan; dingen achterin zijn kleiner
+// de hond zelf krimpt achterin maar een beetje: anders lijkt hij steeds een andere maat te hebben
+const hondSchaal = d => .82 + .26*(d - .57);
 const vloer = (x, d) => ({l:x, t:57 + d*37, s:.52 + .53*d});
 // v14: mand, bakken en speeltjes komen uit dezelfde foto als de kamer, dus licht, kijkhoek en schaduw kloppen.
 // [links, boven, breedte] in % van de kamer
@@ -211,8 +215,8 @@ const LAAG = {bench:[57.5,45,25.8], mand:[9.25,64.46,86.58], water:[3.42,79.73,1
 const vrijePlek = ([x, d]) => heeft('mand') ? [24 + (x-30)*.45, .1 + d*.1] : [x, d];
 const PLEK = {bench:[71,.13], mand:[53,.56], bakken:[22,.86], deur:[31,0]};
 // slaapt hij in de bench, dan is de bench groot genoeg voor deze hond en kijken we van dichtbij mee (benchCamera)
-const BENCH = {x:70.4, y:63.5, hoog:.698, hond:.5, hondX:.51, hondY:.775};
-function benchGroot(){ const b = clamp(hondBreedte()*vloer(0, PLEK.bench[1]).s/BENCH.hond, 40, 60), l = Math.min(BENCH.x - b/2, 97 - b); return {b, l, t:BENCH.y - b*BENCH.hoog*.925}; }
+const BENCH = {x:70.4, y:63.5, hoog:.698, hond:.58, hondX:.51, hondY:.775};
+function benchGroot(){ const b = clamp(hondBreedte()*vloer(0, PLEK.bench[1]).s/.5, 40, 60), l = Math.min(BENCH.x - b/2, 97 - b); return {b, l, t:BENCH.y - b*BENCH.hoog*.925}; }
 function inBench(){ return ART.has('k_mand') && plekken().in === 'bench'; }
 function hondBreedte(){ return 1.55*clamp(13 + 26*Math.cbrt(S.kg/34) * Math.sqrt(R.vorm.lijf), 12, 40); }
 function huidigePose(){
@@ -247,18 +251,18 @@ function wandel(naar){
   const x = naar ? naar.x : clamp(pos.x + rnd(14, 38)*(pos.x > 66 ? -1 : pos.x < 36 ? 1 : kans(.5) ? 1 : -1), 26, 80), d = naar && naar.d !== undefined ? naar.d : hondDiep(x);
   if(Math.abs(x - pos.x) < 5){ rustTot = performance.now() + 2500; return; }
   const moe = S.energie < 35, vol = S.blaas >= 85, r = Math.random();
-  loopNaar = {x0:pos.x, d0:pos.d, x, d, f:0, daarna:naar && naar.pose || (vol ? 'staan' : r < (moe ? .15 : .4) ? 'staan' : r < (moe ? .4 : .75) ? 'zit' : 'lig'), snel:vol ? 1.5 : moe ? .7 : clamp(.85 + S.druk/160, .8, 1.5), klaar:naar && naar.klaar, wacht:pos.pose === 'staan' ? .05 : .35};
+  loopNaar = {x0:pos.x, d0:pos.d, x, d, f:0, daarna:naar && naar.pose || (vol ? 'staan' : r < (moe ? .15 : .4) ? 'staan' : r < (moe ? .4 : .75) ? 'zit' : 'lig'), snel:vol ? 1.25 : moe ? .55 : clamp(.62 + S.druk/200, .62, 1.1), klaar:naar && naar.klaar, wacht:pos.pose === 'staan' ? .05 : .35};
   pos.pose = 'staan'; pos.flip = x < pos.x; renderHond(true);
 }
 LEEF.stap = dt => {
   if(!loopNaar) return; const h = document.querySelector('#hondLaag .hond'), w = loopNaar;
   if(!S || !h || !pos || huidigePose() === 'slaap' || pos.in){ loopNaar = null; LEEF.loopt(false); return; }
   if((w.wacht -= dt) > 0) return;
-  const b = hondBreedte()*vloer(pos.x, pos.d).s, dx = w.x - w.x0, dd = w.d - w.d0, lang = Math.max(1, Math.hypot(dx, dd*30)), stap = w.snel*b*dt*Math.min(1, .35 + w.f*lang/b*2, .3 + (1 - w.f)*lang/b*1.6);   // rustig op gang en weer tot stilstand
+  const b = hondBreedte()*hondSchaal(pos.d), dx = w.x - w.x0, dd = w.d - w.d0, lang = Math.max(1, Math.hypot(dx, dd*30)), stap = w.snel*b*dt*Math.min(1, .35 + w.f*lang/b*2, .3 + (1 - w.f)*lang/b*1.6);   // rustig op gang en weer tot stilstand
   LEEF.loopt(w.f*lang < lang - b*.12); LEEF.stapje(stap/b); w.f = Math.min(1, w.f + stap/lang); pos.x = w.x0 + dx*w.f; pos.d = w.d0 + dd*w.f; zetHond(h);
   if(w.f >= 1){ loopNaar = null; LEEF.loopt(false); rustTot = performance.now() + (S.blaas >= 85 ? 700 : rnd(3500, 9000)); const p = w.daarna; if(p !== 'staan') setTimeout(() => { if(!loopNaar && pos && !pos.in && pos.pose === 'staan' && (typeof doeNu === 'undefined' || !doeNu)){ pos.pose = p; renderHond(true); } }, 260); if(w.klaar) w.klaar(); }
 };
-function zetHond(h){ const q = vloer(pos.x, pos.d), w = hondBreedte()*q.s*SCF, l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45); h.style.left = l + '%'; h.style.top = q.t + '%'; h.style.width = w + '%'; h.style.zIndex = Math.round(q.t*10); }
+function zetHond(h){ const q = vloer(pos.x, pos.d), w = hondBreedte()*hondSchaal(pos.d)*SCF, l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45); h.style.left = l + '%'; h.style.top = q.t + '%'; h.style.width = w + '%'; h.style.zIndex = Math.round(q.t*10); }
 // hoe voelt hij zich? Dat zie je aan staart, kop, ogen en adem.
 function gemoed(){
   const g = LEEF.gemoed, ziek = Object.keys(S.ziek).some(k => !S.ziek[k].beh), sip = ziek ? 1 : S.buik < 20 || S.energie < 18 ? .6 : 0;
@@ -271,11 +275,11 @@ function renderHond(anim){
   const laag = $('#hondLaag'); if(!laag) return;
   pos = pos && !huidigePose() && !pos.in && pos.pose !== 'slaap' ? pos : plekken(); gemoed();
   if(pos.in && ART.has('k_mand')) return hondInBench(laag);
-  const q = vloer(pos.x, pos.d), w = pos.in ? Math.min(16, hondBreedte()*q.s) : hondBreedte() * q.s * SCF, wn = wens();
+  const q = vloer(pos.x, pos.d), w = pos.in ? Math.min(16, hondBreedte()*q.s) : hondBreedte()*hondSchaal(pos.d)*SCF, wn = wens();
   const l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45), fn = fotoNaam(S.ras, S.kleur, pos.pose, pupF());
   const schaduw = fn ? `<span class="foto slag" style="--f:${fotoF(fn)};--sk:${pos.flip?-48:48}deg"><img src="art/${fn}.webp" alt=""></span><i class="grond ${pos.pose}"></i>` : '';
   if(renderHond.vorig !== pos) loopNaar = null; renderHond.vorig = pos;
-  laag.innerHTML = `<div class="hond ${anim&&pos.pose==='staan'&&!LEEF.kan()?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div class="lijf${pos.flip?' omgedraaid':''}" style="transform:scaleX(${pos.flip?-1:1})">${schaduw}${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+  laag.innerHTML = `<div class="hond ${LEEF.kan()?'echt':anim&&pos.pose==='staan'?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div class="lijf${pos.flip?' omgedraaid':''}" style="transform:scaleX(${pos.flip?-1:1})">${schaduw}${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
   LEEF.toon(laag.querySelector('.lijf'), fn, KLEUR_BAND[S.band], {schaduw:pos.flip ? -1 : 1});
 }
 function hondInBench(laag){

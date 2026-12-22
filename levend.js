@@ -85,8 +85,8 @@ const LEEF = (() => {
     float st = ds < dp*.95 && ds < .13 ? ts : -1.; if(st > 0. || dp > .15) tp = -1.;
     float a = 1.;
     if(uLaag == 1) a = smoothstep(.06, .2, st);
-    else if(uLaag >= 2 && uLaag <= 5) a = wie == uLaag - 2 ? smoothstep(-.04, .2, tp)*(1. - (1. - smoothstep(.004, .016, d2 - dp))*smoothstep(.3, .5, tp)) : 0.;   // smalle randjes van de andere poot weg
-    else if(uLaag == 6) a = (1. - smoothstep(.22, .34, st))*(1. - (uLos > 0 ? smoothstep(.3, .46, tp) : 0.));
+    else if(uLaag >= 2 && uLaag <= 5) a = wie == uLaag - 2 ? smoothstep(-.04, .2, tp)*(1. - (1. - smoothstep(.012, .03, d2 - dp))*smoothstep(.28, .46, tp)) : 0.;   // smalle randjes van de andere poot weg
+    else if(uLaag == 6) a = (1. - smoothstep(.22, .34, st)*(1. - smoothstep(.58, .74, ds/dp)))*(1. - (uLos > 0 ? smoothstep(.3, .46, tp) : 0.));
     if(uSch.z > 0.){ vec2 rd = smoothstep(vec2(0.), vec2(.07, .05), t)*smoothstep(vec2(0.), vec2(.04, .02), 1. - t); a *= rd.x*rd.y; uit = vec4(vec3(.11, .06, .02), 1.)*c.a*a*uAlfa; return; }
     c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.42, .5, .1)), dot(c.rgb, vec3(.3, .56, .1)), dot(c.rgb, vec3(.24, .46, .2))), .1)*.985*uDonker;
     uit = c*a*uAlfa; }`;
@@ -141,7 +141,7 @@ const LEEF = (() => {
   function lus(){ if(bezig) return; bezig = true; laatst = performance.now(); requestAnimationFrame(tik); }
   function tik(t){
     if(!cv.isConnected || document.hidden || !cv.offsetParent || mis){ bezig = false; return; }
-    const dt = Math.min(.05, (t - laatst)/1000); laatst = t; leven(dt, t/1000); if(LEEF.stap) LEEF.stap(dt); if(cv.isConnected){ if(Math.random() < .03) maat(); teken(); } requestAnimationFrame(tik);
+    const dt = Math.min(.05, (t - laatst)/1000); laatst = t; leven(dt, t/1000); if(LEEF.stap) LEEF.stap(dt); if(cv.isConnected){ if(Math.random() < .03) maat(); teken(dt); } requestAnimationFrame(tik);
   }
   const veer = (x, vx, doel, k, d, dt) => { const a = (doel - x)*k - vx*d; vx += a*dt; return [x + vx*dt, vx]; };
   function leven(dt, t){
@@ -158,8 +158,8 @@ const LEEF = (() => {
     const w = slaapt ? 0 : Math.min(1, g.blij + v.blij + v.aai*.7); v.sa += (w - v.sa)*Math.min(1, dt*2.2); v.sf += dt*(4 + 15*v.sa); v.sh += ((slaapt ? 0 : v.sa*.22 - g.sip*.12) - v.sh)*Math.min(1, dt*3);
     v.loop += (v.loopDoel - v.loop)*Math.min(1, dt*7); if(v.loop < .01) v.loop = 0;
   }
-  function teken(){
-    if(!nu || !nu.klaar || !cv.width) return; const dt = 1/60; if(wis < 1){ wis = Math.min(1, wis + dt*4.2); if(wis >= 1) oud = null; }
+  function teken(dt = 0){
+    if(!nu || !nu.klaar || !cv.width) return; if(wis < 1){ wis = Math.min(1, wis + dt*4.2); if(wis >= 1) oud = null; }
     gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(pr);
     const zacht = q => q*q*(3 - 2*q);
     if(oud) hond(oud, 1 - zacht(Math.max(0, wis*1.7 - .7))); hond(nu, oud ? zacht(Math.min(1, wis*1.6)) : 1);

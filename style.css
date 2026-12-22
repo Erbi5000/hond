@@ -496,6 +496,8 @@ canvas.wereld{position:absolute;inset:0;width:100%;height:100%;display:block}
 .levend{position:absolute;left:-30%;width:160%;bottom:0;margin-bottom:-8%;aspect-ratio:1.6/1.32;pointer-events:none;max-width:none}
 .leeft>.foto>*,.leeft>.slag{visibility:hidden}
 .scene .hond.blij>.leeft{animation:none}
+/* de levende hond wordt elk beeldje zelf neergezet: vertraging maakt dat hij op de plaats loopt en dan verspringt */
+.scene .hond.echt{transition:none}
 
 /* ===== seizoenen (v23) ===== */
 .scene .uitzicht,.scene .vlokken,.scene .lampjes,.scene .kerstboom,.heldkamer,.heldkamer>*{position:absolute;pointer-events:none}
