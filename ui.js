@@ -51,7 +51,7 @@ const ACT_INFO = {
   kijk:['Goed kijken','🔍','Hoe gaat het met hem? Gewicht, band en zindelijkheid.'], vet:['Dierenarts','🩺','Entingen, ontwormen, en als hij ziek is.']
 };
 function actStaat(){
-  const done = {plas:S.t.plas, uitlaat:S.t.uitlaat, eten:S.t.eten, water:S.td.water, spel:S.t.spel, train:S.t.train, slaap:S.t.slaap, verzorg:S.t.verzorg, kijk:S.t.kijk};
+  const done = {plas:S.t.plas, uitlaat:S.t.uitlaat, eten:!magEten(), water:S.td.water, spel:S.t.spel, train:S.t.train, slaap:S.t.slaap, verzorg:S.t.verzorg, kijk:S.t.kijk};
   const let_ = {plas:S.blaas>=60, eten:S.buik<40 && S.dd!==3, water:!S.td.water, slaap:S.energie<30, spel:S.druk>=65, vet:aandachtVet()};
   return {done, let_};
 }
@@ -70,7 +70,7 @@ $('#acts').addEventListener('click', e => { const b = e.target.closest('.groep')
 
 // ---------- goed kijken: hoe gaat het met je hond? ----------
 function kijken(){
-  S.t.kijk = true; save();
+  S.t.kijk = true; S.td.zorg = true; save();
   const z = Object.keys(S.ziek).filter(k => !S.ziek[k].beh), n = N(), et = entingNodig(), w = wormNodig();
   const regel = (em, t, v, k='') => `<div class="kijkr ${k}"><span class="em">${em}</span><b>${t}</b><span>${v}</span></div>`;
   dlg(`<h2>🔍 Goed kijken naar ${n}</h2><div class="kijk">${hondPic('staan')}</div>

@@ -35,6 +35,8 @@ const Zijn = () => S.sex==='teef' ? 'Haar' : 'Zijn';
 const N = () => esc(S.naam);
 const E = k => R.e[k];
 const maalNodig = () => S.lft < 91 ? 4 : S.lft < 183 ? 3 : 2;
+// een jonge pup eet 4 keer: 's ochtends, 's middags, 's avonds en nog een keertje voor het slapen
+const magEten = () => !S.t.eten || (S.dd===2 && maalNodig()===4 && S.t.eten !== 2);
 const maxWandel = () => Math.max(10, Math.round(m() * 10 / 5) * 5);
 const ingeent = () => !!S.ent.e12 && S.lft - S.ent.e12 >= 14;
 const heeft = id => !!S.spullen[id];
@@ -202,26 +204,30 @@ let pos = null;
 // vloer: x 0..100, diepte 0 (achter) .. 1 (voor) → top% van 64 tot 94
 // kamerfoto (v12): achterwand bij 57%, voorkant onderaan; dingen achterin zijn kleiner
 const vloer = (x, d) => ({l:x, t:57 + d*37, s:.52 + .53*d});
+// een ongelukje mag niet achter de mand verdwijnen: dan ernaast
+const vrijePlek = ([x, d]) => heeft('mand') && x > 24 && x < 80 ? [x < 50 ? 22 : 84, Math.min(d, .6)] : [x, d];
 const PLEK = {bench:[73,.04], mand:[52,.72], bakken:[22,.86], deur:[31,0]};
 function hondBreedte(){ return 1.3*clamp(13 + 26*Math.cbrt(S.kg/34) * Math.sqrt(R.vorm.lijf), 12, 40); }
 function huidigePose(){
   if(S.dd===3 || S.slaapt) return 'slaap';
   return null;
 }
+// achter de grote mand zie je een pup niet: daar loopt hij altijd voorlangs
+const hondDiep = x => heeft('mand') && x > 18 && x < 82 ? rnd(.82,.97) : rnd(.3,.95);
 function plekken(){
   const p = huidigePose();
   if(p==='slaap') return heeft('bench') && (S.dd===3 || S.slaaptIn==='bench') ? {x:PLEK.bench[0]+3, d:.12, pose:'slaap', flip:false, in:'bench'} : {x:PLEK.mand[0], d:PLEK.mand[1], pose:'slaap', flip:false};
-  return pos && !pos.in && pos.pose!=='slaap' ? pos : {x:rnd(32,70), d:rnd(.3,.9), pose:'staan', flip:kans(.5)};
+  return pos && !pos.in && pos.pose!=='slaap' ? pos : (x => ({x, d:hondDiep(x), pose:'staan', flip:kans(.5)}))(rnd(32,70));
 }
 function beweeg(){
-  if(!S || !$('#dlg').hidden || document.hidden || !$('#sSpel').classList.contains('on')) return;
+  if(!S || !$('#dlg').hidden || document.hidden || !$('#sSpel').classList.contains('on') || (typeof doeNu!=='undefined' && doeNu)) return;
   if(huidigePose()==='slaap') return;
   pos = pos || plekken();
   if(kans(.35)) return;
   const r = Math.random();
   const pose = r < .55 ? 'staan' : r < .8 ? 'zit' : 'lig';
   const x = clamp(pos.x + rnd(-30,30), 26, 80);
-  pos = {x, d:rnd(.25,.95), pose, flip: x < pos.x};
+  pos = {x, d:hondDiep(x), pose, flip: x < pos.x};
   renderHond(true);
 }
 setInterval(beweeg, 3200);
@@ -229,7 +235,7 @@ function renderHond(anim){
   const laag = $('#hondLaag'); if(!laag) return;
   pos = pos && !huidigePose() ? pos : plekken();
   const q = vloer(pos.x, pos.d), w = hondBreedte() * q.s * (pos.in ? .9 : 1) * SCF, wn = wens();
-  const l = clamp(50 + (q.l - 50)*SCF, w*.4, 100 - w*.4);
+  const l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45);
   laag.innerHTML = `<div class="hond ${anim&&pos.pose==='staan'?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div style="transform:scaleX(${pos.flip?-1:1})">${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
 }
 function mandSvg(){
@@ -251,12 +257,12 @@ function render(){
   fitScene();
   sc.classList.toggle('foto', foto);
   let h = foto ? `<img class="bgfoto" src="art/bg_kamer.webp" alt="">${avond?'<div class="avondlicht"></div>':''}` : `<div class="wand"></div><div class="raam ${nacht?'nacht':avond?'avond':''}"><i></i></div><div class="deur ${nacht?'nacht':''}"></div><div class="vloer"></div><div class="kleed"></div>`;
-  const zet = (id, html, w, extra='') => { const [x,d] = PLEK[id]; const q = vloer(x,d), ww = w*q.s*SCF, l = clamp(50 + (q.l-50)*SCF, ww*.5, 100 - ww*.5); return `<div class="ding ${extra}" style="left:${l}%;top:${q.t}%;width:${ww}%;z-index:${Math.round(q.t*10)}">${html}</div>`; };
+  const zet = (id, html, w, extra='') => { const [x,d] = PLEK[id]; const q = vloer(x,d), ww = w*q.s*SCF, l = clamp(50 + (q.l-50)*SCF, KANT + 1 + ww*.5, 99 - KANT - ww*.5); return `<div class="ding ${extra}" style="left:${l}%;top:${q.t}%;width:${ww}%;z-index:${Math.round(q.t*10)}">${html}</div>`; };
   if(heeft('bench')) h += zet('bench', itemPic('bench') || benchSvg(), 38);
   if(heeft('mand')) h += zet('mand', itemPic('mand', KLEUR_BAND[S.mandKl]) || mandSvg(), 50);
-  if(heeft('bakken')) h += zet('bakken', ART.has('i_voerbak') ? `<div class="bakken f">${S.t.eten?'<img src="art/i_waterbak.webp" alt="">':'<img src="art/i_voerbak.webp" alt="">'}<img src="art/i_waterbak.webp" alt="" class="${S.td.water?'':'oud'}"></div>` : `<div class="bakken"><span class="bak">${S.t.eten?'':'<i></i>'}</span><span class="bak water ${S.td.water?'':'oud'}"></span></div>`, 30);
-  S.plassen.forEach((p,i) => { const q = vloer(p[0], p[1]); h += `<div class="plas" data-plas="${i}" style="left:${50+(q.l-50)*SCF}%;top:${q.t}%"></div>`; });
-  S.poepjes.forEach((p,i) => { const q = vloer(p[0], p[1]); h += `<div class="drol" data-plas="p${i}" style="left:${50+(q.l-50)*SCF}%;top:${q.t}%"></div>`; });
+  if(heeft('bakken')) h += zet('bakken', ART.has('i_voerbak') ? `<div class="bakken f"><img src="art/i_voerbak_leeg.webp" alt=""><img src="art/i_waterbak${S.td.water?'_vol':''}.webp" alt=""></div>` : `<div class="bakken"><span class="bak">${S.t.eten?'':'<i></i>'}</span><span class="bak water ${S.td.water?'':'oud'}"></span></div>`, 30);
+  S.plassen.forEach((p,i) => { const q = vloer(...vrijePlek(p)); h += `<div class="plas" data-plas="${i}" style="left:${clamp(50+(q.l-50)*SCF, KANT+8, 92-KANT)}%;top:${q.t}%"></div>`; });
+  S.poepjes.forEach((p,i) => { const q = vloer(...vrijePlek(p)); h += `<div class="drol" data-plas="p${i}" style="left:${clamp(50+(q.l-50)*SCF, KANT+8, 92-KANT)}%;top:${q.t}%"></div>`; });
   if(S.kapot) h += `<div class="ding" style="left:60%;top:88%;width:9%;z-index:900"><span class="em" style="font-size:clamp(18px,6cqw,40px)">👟</span></div>`;
   h += `<div id="hondLaag"></div>`;
   if(nacht) h += `<div class="nacht"></div>`;
@@ -267,6 +273,8 @@ function render(){
   renderMeters(); renderActs(); renderDoelen(); if($('#dlg').hidden) checkStickers();
   const volg = {0:'☀️ Naar de middag', 1:'🌆 Naar de avond', 2:'🌙 Naar bed', 3:`🌅 Goedemorgen!`}[S.dd];
   $('#bVolgende').textContent = volg;
+  // door de meters en knoppen is het vak nu pas op maat: zo nodig alles opnieuw neerzetten
+  if(!render.weer && fitScene()){ render.weer = true; try{ render(); } finally { render.weer = false; } }
 }
 const METER_UITLEG = {
   plas:'Hoe vol de blaas is. Vol = snel naar buiten (🌳), anders een ongelukje.',
@@ -315,7 +323,7 @@ function hint(){
   if(S.blaas >= 60) return `Even naar buiten om te plassen is een goed idee.`;
   return pick([`${n} kauwt op ${zijn()} speeltje.`, `${n} kijkt je aan met ${zijn()} kop scheef. Tik op ${hem()} voor een knuffel.`, `Tik op ❓ voor een vraag.`, `${n} snuffelt aan je sokken.`]);
 }
-let SCF = 1;
+let SCF = 1, KANT = 0;  // KANT = hoeveel procent van de kamer links en rechts buiten beeld valt
 function fitScene(){
   // de kamerfoto vult het hele vak (zoals een camera in de kamer); bij een smal vak vallen de zijkanten weg, bij een laag vak het plafond
   const box = $('#scenebox'), sc = $('#scene'); if(!box) return;
@@ -323,6 +331,7 @@ function fitScene(){
   const A = 1200/1317; let w = r.width, h = w/A;
   if(h < r.height){ h = r.height; w = h*A; }
   sc.style.width = Math.ceil(w)+'px'; sc.style.height = Math.ceil(h)+'px'; SCF = 1;
+  const k = Math.max(0, (w - r.width)/2/w*100), anders = Math.abs(k - KANT) > .5; KANT = k; return anders;
 }
 let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(()=>S && render(), 120); });
 
@@ -362,17 +371,23 @@ function opruimen(){
   dlg(`<h2>🧽 Opruimen</h2><p>Er ligt een ongelukje op de vloer. Wat doe je?</p><div class="choices">${ops.map(o=>`<button class="choice" data-o="${o[0]}"><div><b>${o[1]}</b></div></button>`).join('')}</div><div id="uitleg"></div>`, {onclick: e => {
     const b = e.target.closest('.choice'); if(!b || document.querySelector('.choice.sel')) return;
     const o = ops.find(x=>x[0]===b.dataset.o); b.classList.add('sel');
-    o[4](); S.plassen = []; S.poepjes = []; betaal('Schoonmaakspul', .5);
-    $('#uitleg').innerHTML = oordeelHtml(o[2], o[3]) + (o[0]==='rustig' && !heeft('kleed') ? expert('Tip: koop geurverwijderaar en kleedjes in de winkel (📋).') : '') + leer('ongeluk') + ok();
+    const af = () => { o[4](); S.plassen = []; S.poepjes = []; betaal('Schoonmaakspul', .5); };
+    const uit = () => oordeelHtml(o[2], o[3]) + (o[0]==='rustig' && !heeft('kleed') ? expert('Tip: koop geurverwijderaar en kleedjes in de winkel (📋).') : '') + leer('ongeluk') + ok();
+    if(o[0]!=='boos' && kanDoen()) return doeOpruimen(klaar => { if(!klaar) return render(); af(); save(); render(); dlg(`<h2>🧽 Opruimen</h2>${uit()}`); });
+    af();
+    $('#uitleg').innerHTML = uit();
     save();
   }});
 }
 function knuffel(){
   if(S.dd===3 || S.slaapt){ toast(`${N()} slaapt. Laat ${hem()} lekker liggen.`); return; }
-  S.bandje = clamp(S.bandje + 2, 0, 100);
-  const r = Math.random();
   if(S.energie < 25 && kans(.6)){ S.bijt = clamp(S.bijt+2,0,100); return bijtMoment(); }
-  hartjes(); SFX.speel(kans(.4) ? 'blaf' : 'hart');
+  if(kanDoen()){ if(Date.now() < (knuffel.wacht||0)) return; return doeAai(gelukt => { knuffel.wacht = Date.now()+1500; if(gelukt) knuffelKlaar(); else render(); }); }
+  knuffelKlaar();
+}
+function knuffelKlaar(){
+  S.bandje = clamp(S.bandje + (kanDoen() ? 3 : 2), 0, 100); S.td.zorg = true; S.stats.aai = (S.stats.aai||0) + 1;
+  render(); hartjes(); SFX.speel(kans(.4) ? 'blaf' : 'hart');
   toast(pick([`${N()} likt je hand. 💛`, `${N()} rolt op ${zijn()} rug: buikje kriebelen!`, `${N()} kwispelt zo hard dat ${zijn()} hele achterkant meewiebelt.`, `${N()} geeft een pootje. 🐾`]));
   save(); renderMeters();
 }
@@ -433,7 +448,8 @@ function eten(){
   if(!heeft('voer')){ dlg(`<h2>🍖 Eten</h2>${expert('Je hebt geen puppyvoer! Koop het in de winkel (📋 → Winkel).','bad')}${ok()}`); return; }
   const n = maalNodig();
   let h = `<h2>🍖 Eten</h2><p>${N()} is ${leeftijdTxt()} en eet <b>${n} keer per dag</b>. Vandaag gehad: <b>${S.td.maal}</b>.</p>`;
-  if(S.t.eten) h += expert(`${N()} heeft deze ${DAGDELEN[DD[S.dd]].naam.toLowerCase()} al gegeten.${E('eetlust')>=4?` Maar ${hij()} kijkt je aan alsof ${hij()} al dagen niks heeft gehad. Typisch ${R.kort}!`:''}`);
+  if(S.t.eten && magEten()) h += expert(`Tijd voor de laatste maaltijd, voor het slapen. Een jonge pup eet 4 keer per dag.`);
+  else if(S.t.eten) h += expert(`${N()} heeft deze ${DAGDELEN[DD[S.dd]].naam.toLowerCase()} al gegeten.${E('eetlust')>=4?` Maar ${hij()} kijkt je aan alsof ${hij()} al dagen niks heeft gehad. Typisch ${R.kort}!`:''}`);
   h += `<div class="choices">
     <button class="choice" data-o="maal"><div class="em">🥣</div><div><b>Een maaltijd puppyvoer</b><span>Afgewogen, zoals op de zak staat.</span></div></button>
     <button class="choice" data-o="veel"><div class="em">🍲</div><div><b>Een grote maaltijd</b><span>Hij heeft zo'n honger...</span></div></button>
@@ -442,15 +458,24 @@ function eten(){
   </div><div id="uitleg"></div>`;
   dlg(h, {onclick: e => {
     const b = e.target.closest('.choice'); if(!b || document.querySelector('.choice.sel')) return;
+    const o = b.dataset.o;
+    if(o==='maal' && magEten() && kanDoen()){
+      return doeBak('voer', r => { if(!r){ render(); return; } const uit = etenKies(r==='te' ? 'veel' : 'maal', true); save(); render(); dlg(`<h2>🍖 Eten</h2>${uit}${ok()}`); });
+    }
     b.classList.add('sel');
-    const o = b.dataset.o; let uit = '';
+    $('#uitleg').innerHTML = etenKies(o) + ok(); save();
+    $('#uitleg').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }});
+}
+function etenKies(o, zelf){
+    let uit = '';
     if(o==='maal' || o==='veel'){
-      if(S.t.eten){ uit = oordeelHtml('fout', `Twee maaltijden in één dagdeel is te veel. ${N()} wordt te dik, en dat is slecht voor ${zijn()} gewrichten.`); S.dik += 1.5; S.buik = clamp(S.buik+15,0,100); }
+      if(!magEten()){ uit = oordeelHtml('fout', `Twee maaltijden in één dagdeel is te veel. ${N()} wordt te dik, en dat is slecht voor ${zijn()} gewrichten.`); S.dik += 1.5; S.buik = clamp(S.buik+15,0,100); }
       else {
-        S.t.eten = true; S.td.maal++; SFX.speel('knor'); S.buik = clamp(S.buik + (o==='veel'?60:45), 0, 100); S.poep += 1; S.etenOm = true;
+        S.t.eten = S.t.eten ? 2 : true; S.td.maal++; SFX.speel('knor'); S.buik = clamp(S.buik + (o==='veel'?60:45), 0, 100); S.poep += 1; S.etenOm = true;
         betaal('Voer', R.voerMaand / 30 / maalNodig() * (o==='veel'?1.5:1));
-        if(o==='veel'){ S.dik += 1; uit = oordeelHtml('kan', `Lekker voor ${hem()}, maar ${hij()} wordt te dik. Weeg het voer af: dan weet je precies hoeveel ${hij()} krijgt.`); }
-        else uit = oordeelHtml('goed', `Smakelijk! ${N()} schrokt alles op.`);
+        if(o==='veel'){ S.dik += 1; uit = oordeelHtml('kan', `${zelf ? 'Je schepte te veel voer in de bak. ' : ''}Lekker voor ${hem()}, maar ${hij()} wordt te dik. Weeg het voer af: dan weet je precies hoeveel ${hij()} krijgt.`); }
+        else uit = oordeelHtml('goed', `${zelf ? 'Precies afgewogen! ' : ''}Smakelijk! ${N()} schrokt alles op.`);
         if(S.td.maal > maalNodig()) { uit += expert(`Dit is al maaltijd ${S.td.maal} vandaag. ${Hij()} heeft er maar ${maalNodig()} nodig.`,'bad'); S.dik += 1; }
         if(E('groot')>=4) uit += leer('maag');
         uit += leer('eten');
@@ -460,17 +485,17 @@ function eten(){
     }
     if(o==='snoep'){ S.td.snoep++; S.buik = clamp(S.buik+4,0,100); S.dik += .25; uit = S.td.snoep > 6 ? oordeelHtml('fout', 'Dat zijn veel snoepjes vandaag. Tel snoepjes mee bij zijn eten!') : oordeelHtml('kan', `Een snoepje mag, maar het is beter om het te bewaren voor als ${hij()} iets goed doet. Dan leert ${hij()} er iets van.`) + leer('belonen'); betaal('Snoepjes', .1); }
     if(o==='tafel'){ S.dik += .5; S.bedel = (S.bedel||0) + 1; uit = oordeelHtml('fout', `Zo leer je ${hem()} bedelen aan tafel. En worst en kaas zijn te zout en te vet voor honden.`); if(kans(.25)) { S.ziek.diarree = {dag:S.dag}; uit += expert(`Oei, ${N()} krijgt er diarree van.`,'bad'); } }
-    save();
-    $('#uitleg').innerHTML = uit + ok();
-    $('#uitleg').scrollIntoView({behavior:'smooth', block:'nearest'});
-  }});
+    return uit;
 }
 function water(){
   if(!heeft('bakken')){ dlg(`<h2>💧 Water</h2>${expert('Je hebt geen waterbak! Koop er een in de winkel (📋).','bad')}${ok()}`); return; }
   if(S.td.water){ toast('Het water is al vers.'); return; }
-  S.td.water = true; vulBlaas(10, {}); SFX.speel('slurp');
-  toast(`💧 Vers water. ${N()} slobbert meteen de halve bak leeg (en de vloer is nat).`);
-  save(); render();
+  doeBak('water', r => {
+    if(!r) return render();
+    S.td.water = true; vulBlaas(10, {}); SFX.speel('slurp');
+    toast(r==='te' ? `💧 Vers water, maar er ging ook wat naast. Even de vloer droog maken, anders glijdt ${N()} uit.` : `💧 Vers water. ${N()} slobbert meteen de halve bak leeg.`);
+    save(); render();
+  });
 }
 function slapen(){
   if(S.slaapt){ toast(`${N()} slaapt al.`); return; }
@@ -666,7 +691,9 @@ function verzorgen(){
   dlg(`<h2>🪮 Verzorgen</h2><div class="choices">${ops.map(o=>`<button class="choice" data-o="${o[0]}"><div class="em">${o[1]}</div><div><b>${o[2]}</b><span>${o[3]}</span></div></button>`).join('')}</div><div id="uitleg"></div>`, {onclick: e => {
     const b = e.target.closest('.choice'); if(!b) return;
     const o = b.dataset.o; let uit = '';
-    S.t.verzorg = true;
+    S.t.verzorg = true; S.td.zorg = true;
+    if(o==='borstel' && heeft('borstel') && kanDoen()) return doeBorstel((gedaan, hap) => { if(!gedaan) return render(); S.t.verzorg = true; S.td.zorg = true; S.stats.borstel = (S.stats.borstel||0)+1; S.vacht = 100; S.bandje = clamp(S.bandje+3,0,100); save(); render();
+      dlg(`<h2>🪮 Borstelen</h2>${oordeelHtml('goed', `${E('vacht')>=4?'Kijk eens hoeveel haar eruit kwam!':'Zo, mooi glanzend.'} ${hap?`En goed dat je even stopte toen ${N()} in de borstel beet. Belonen als ${hij()} stilstaat!`:''}`)}${leer('vacht')}${ok()}`); });
     if(o==='borstel'){ if(!heeft('borstel')) uit = expert('Je hebt geen borstel. Koop er een (📋).','bad'); else { S.vacht = 100; S.bandje = clamp(S.bandje+2,0,100); uit = oordeelHtml('goed', `${E('vacht')>=4?'Er komen hele plukken haar uit!':'Zo, mooi glanzend.'} ${S.lft<120?`${N()} probeert in de borstel te bijten. Rustig blijven en belonen als ${hij()} stilstaat.`:''}`); } }
     if(o==='tand'){ if(!heeft('tand')) uit = oordeelHtml('fout', 'Je hebt geen hondentandpasta. Gewone tandpasta is NIET goed voor honden. Koop hondentandpasta (📋).'); else { S.tanden = 100; uit = oordeelHtml('goed', 'Schone tanden. Doe dit het liefst elke dag, maar een paar keer per week helpt ook al.') + (S.lft>=120&&S.lft<=185?leer('tanden'):''); } }
     if(o==='nagel'){ if(S.nagels < 15) uit = expert('De nagels zijn nog kort genoeg. Ongeveer om de 3 tot 4 weken knippen.'); else { S.nagels = 0; uit = oordeelHtml('goed', `Knip, knip. Een klein stukje en dan een snoepje. ${(S.k.poot||0)>=60?`Handig dat ${N()} pootje kan geven!`:''}`); } }
@@ -861,7 +888,7 @@ function volgendDagdeel(gemist){
   if(nacht){ v.push(...nachtAfsluiten(gemist)); }
   else if(gemist){
     // familie: eten en plassen, verder niks
-    if(S.td.maal < maalNodig()){ S.td.maal++; S.buik = clamp(S.buik+40,0,100); }
+    if(S.td.maal < maalNodig()){ S.td.maal += S.dd===2 && maalNodig()===4 && S.td.maal < 3 ? 2 : 1; S.buik = clamp(S.buik+40,0,100); }
     S.blaas = 15; S.poep = 0; S.druk = clamp(S.druk + 12 + E('energie')*2, 0, 100); S.bandje = clamp(S.bandje - 1.5, 0, 100);
     S.energie = clamp(S.energie + 25, 0, 100); S.slaapt = false;
     S.gemist = (S.gemist||0) + 1;
@@ -1076,9 +1103,11 @@ $('#bVraag').onclick = vraag;
 
 // ---------- boek ----------
 function boek(tab='weetjes'){
-  const tabs = [['stickers','Stickers'],['weetjes','Weetjes'],['rassen','Rassen'],['kunst','Kunstjes'],['gezond','Paspoort'],['kosten','Kosten'],['ik','Verslag']];
+  const tabs = [['stickers','Stickers'],['weetjes','Weetjes'],['rassen','Rassen'],['kunst','Kunstjes'],['gezond','Paspoort'],['kosten','Kosten'],['ik','Verslag'],['foto','Fotoboek'],['ouders','Papa & mama']];
   let h = `<h2>📖 Hondenboek</h2><div class="tabs">${tabs.map(([k,n])=>`<button class="${k===tab?'on':''}" data-t="${k}">${n}</button>`).join('')}</div>`;
   if(tab==='stickers') h += stickersHtml();
+  if(tab==='foto') h += album();
+  if(tab==='ouders') h += ouderProef() + `<div class="row"><button class="btn ghost" onclick="proef()">🏆 Zorgproef</button></div>`;
   if(tab==='weetjes'){
     const ids = Object.keys(WEETJES).filter(id => !WEETJES[id][2] || WEETJES[id][2].includes(S.ras));
     const n = ids.filter(id => S.weetjes[id]).length;

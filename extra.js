@@ -72,7 +72,7 @@ function doelenDlg(){
   dlg(`<h2>⭐ Vandaag voor ${N()}</h2><p class="small">Doe alles op één dag, dan is het een <b>topdag</b>. Topdagen achter elkaar geven een reeks 🔥.</p>
     <div class="doellijst">${d.map(x => `<div class="${x.af?'af':''}"><span class="em">${x.em}</span><b>${x.naam}</b><span>${x.af ? '✅' : x.info || ''}</span></div>`).join('')}</div>
     <div class="card"><b>🔥 Reeks: ${S.reeks||0} ${S.reeks===1?'dag':'dagen'}</b> · ⭐ ${S.topdagen||0} topdagen · 🏅 ${Object.keys(S.stickers||{}).length} van ${STICKERS.length} stickers</div>
-    <div class="row"><button class="btn ghost" id="bSt">🏅 Stickers</button><button class="btn" onclick="sluit()">Oké</button></div>`);
+    <div class="row"><button class="btn ghost" id="bSt">🏅 Stickers</button><button class="btn ghost" onclick="proef()">🏆 Zorgproef</button><button class="btn" onclick="sluit()">Oké</button></div>`);
   $('#bSt').onclick = ev => { ev.stopPropagation(); boek('stickers'); };
 }
 // aan het eind van een dag: was het een topdag? (aangeroepen in nieuweDag)

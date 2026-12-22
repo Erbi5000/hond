@@ -358,7 +358,7 @@ html,body{background:var(--bg)}
 .nav button:active{background:#f0d0a4}
 .dlg{background:rgba(40,22,8,.55)}
 .dlgbox{border:2px solid #fffaf0}
-.toast{z-index:5100;top:calc(150px + env(safe-area-inset-top))}
+.toast{z-index:5100;top:calc(150px + env(safe-area-inset-top));bottom:auto;width:max-content}
 @media (max-height:740px){.naamkaart .rondje{width:52px;height:52px}.kn b{font-size:17px}.rond button{width:54px;height:50px}.rond img{height:22px}.dagknop{top:calc(70px + env(safe-area-inset-top));min-height:36px}.boog{width:min(58px,80%)}.mid img{height:24px}.groep>span{height:64px}.paneel{gap:6px;padding:7px 8px}}
 
 /* goed kijken */
@@ -393,3 +393,50 @@ html,body{background:var(--bg)}
 .pijl{width:13px;height:13px;border:solid #b98148;border-width:4px 4px 0 0;border-radius:2px;transform:rotate(45deg);margin-right:5px}
 #sStart .fsbtn{color:#80603f}
 .voet{display:flex;gap:16px}
+/* v13: zelf doen (doe.js) */
+#doe{position:absolute;inset:0;z-index:3000;touch-action:none;overflow:hidden;cursor:none}
+#doe canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.doend .naamkaart,.doend .rond,.doend .dagknop,.doend .doelen{visibility:hidden}
+.doend .paneel,.doend .nav{pointer-events:none;filter:saturate(.5) brightness(.75);transition:filter .25s}
+.gereed{position:absolute;width:0;height:0;pointer-events:none;z-index:2}
+.gereed>svg,.gereed>img{position:absolute;filter:drop-shadow(0 8px 6px rgba(10,4,0,.45))}
+.gereed.om>*{scale:-1 1}
+.doebalk{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:min(430px,calc(100% - 24px));box-sizing:border-box;padding:10px 16px 12px;border-radius:18px;background:linear-gradient(rgba(254,247,235,.97),rgba(248,232,210,.96));border:1.5px solid #fffdf6;box-shadow:0 3px 9px rgba(20,8,0,.4);text-align:center;color:var(--ink);pointer-events:none;z-index:3}
+.doebalk b{display:block;font-size:17px;font-weight:900;line-height:1.2;margin-bottom:7px;text-wrap:balance}
+.doevul{display:block;position:relative;height:13px;border-radius:8px;background:#e4cfb1;overflow:hidden}.doevul i{display:block;height:100%;width:0;border-radius:8px;background:#74b43f;transition:width .12s linear}
+.doevul.schenk::after{content:'';position:absolute;left:62%;width:24%;top:0;bottom:0;background:rgba(116,180,63,.38);border:2px solid #4a7d2b;border-width:0 2px}
+.doevul.breed{height:18px;margin:4px 0 10px}
+.btn.doestop{position:absolute;right:12px;bottom:14px;z-index:3;min-height:44px;padding:8px 20px;font-size:16px;cursor:pointer}
+.wijs{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:4px solid rgba(255,250,225,.95);box-shadow:0 0 14px rgba(255,235,160,.9),inset 0 0 12px rgba(255,235,160,.6);animation:wijs 1.2s infinite;pointer-events:none}
+@keyframes wijs{50%{transform:translate(-50%,-50%) scale(.88);opacity:.55}}
+.aai .hand{width:clamp(90px,25vw,140px);left:-30px;top:-34px;transform:rotate(-14deg)}
+.borstel>img{width:clamp(96px,27vw,150px);left:-24px;top:-44px;transform:rotate(-22deg)}
+.zak>img{width:clamp(80px,22vw,118px);left:6px;top:-165px;transform-origin:30% 60%;transition:transform .2s}
+.zak.giet>img{transform:rotate(-55deg)}
+.kan>svg{width:clamp(84px,22vw,120px);left:-14px;top:-120px;transform-origin:20% 20%;transition:transform .2s}
+.kan.giet>svg{transform:rotate(-28deg)}
+.doek>img{width:clamp(70px,19vw,104px);left:-35px;top:-30px}
+.doehart{position:absolute;font-style:normal;font-size:clamp(18px,5cqw,30px);transform:translate(-50%,-50%);animation:doehart 1.3s ease-out forwards;pointer-events:none}
+@keyframes doehart{from{opacity:1}to{opacity:0;translate:0 -70px;scale:1.4}}
+/* v13: zorgproef en fotoboek (proef.js) */
+.doelknop .pr{font-weight:900;font-size:14px;background:#6fae3c;color:#fff;border-radius:10px;padding:1px 7px;margin-left:3px}
+.taken{display:grid;gap:7px;margin:8px 0 14px}
+.taken button{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:15px;background:#fffaf0;border:1.5px solid var(--edge);font:800 17px Nunito,sans-serif;color:var(--ink);text-align:left;min-height:52px;cursor:pointer}
+.taken .em{width:34px;font-size:24px;text-align:center}.taken span{flex:1}.taken .em{flex:none}
+.taken i{width:30px;height:30px;border-radius:50%;border:2.5px solid #d2b48c;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff}.taken .ja i{background:#6fae3c;border-color:#5d9a3a}.taken .ja{background:#eef6df}
+.stempels{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.stempels i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:15px;background:#efdfc6;color:#8a6a45}
+.stempels .s2{background:#6fae3c;color:#fff}.stempels .s1{background:#f3bd62;color:#5d3a18}.stempels .nu{outline:2.5px solid #5d3a18;outline-offset:1px}
+.drie{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.drie span{border-radius:13px;padding:8px 4px;text-align:center;font-size:14px;font-weight:800;background:#efdfc6}.drie b{display:block;font-size:28px;line-height:1.05}.drie .s2{background:#dcecc6}.drie .s1{background:#fbe3b6}
+.card ul{margin:6px 0 0;padding-left:20px}.card.rapport{margin-bottom:8px}.card.rapport+.card{margin-bottom:8px}
+#dipl img{width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto 8px}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:16px 14px;padding:8px 4px 4px}
+.fotos figure{margin:0;padding:8px 8px 10px;background:#fffdf8;border-radius:4px;box-shadow:0 4px 10px rgba(60,30,5,.35);text-align:center;font-size:13px;color:#80603f;font-weight:800}
+.fotos figure>div{height:118px;border-radius:2px;background-size:cover;background-position:50% 70%;display:grid;place-items:end center;overflow:hidden}
+.fotos figure>div>*{width:70%;margin-bottom:6px;filter:drop-shadow(0 5px 4px rgba(0,0,0,.5))}
+.fotos figure>div img{width:100%;display:block}
+.fotos figcaption{padding-top:7px;line-height:1.2}.fotos b{display:block;color:var(--ink);font-size:15px}
+.fotos .leeg{background:#f1e2c9;box-shadow:none;border:2px dashed #cfae80}.fotos .leeg>div{background:none;place-items:center;font-size:46px;font-weight:900;color:#cfae80}
+.scene .bakken.f img{position:relative}
+.scenebox{overflow:clip}
+.doend .wens,.doend .zzz{display:none!important}
