@@ -36,7 +36,7 @@ function tekenBeeld(ctx, b, x, y, w){
 // ---------- effecten: zwevende tekst, stofjes, sterretjes, trillen ----------
 const FX = {pops:[], dl:[]};
 function fxReset(){ FX.pops = []; FX.dl = []; }
-function pop(x, y, t, kleur='#fff'){ FX.pops.push({x, y, t, kleur, l:1}); }
+function pop(x, y, t, kleur='#fff'){ const r = 8 + t.length*6; x = Math.max(r, Math.min(innerWidth - r, x)); FX.pops.push({x, y, t, kleur, l:1}); }
 function stof(x, y, n, kleur){ for(let i=0;i<n;i++) FX.dl.push({x, y, vx:rnd(-60,60), vy:rnd(-120,-30), l:1, r:rnd(2,5), kleur}); }
 function sterretjes(x, y){ for(let i=0;i<14;i++){ const a = Math.random()*7, s = rnd(80,220); FX.dl.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s - 60, l:1, r:rnd(3,6), kleur:pick(['#ffe066','#fff','#ffb3d1']), ster:true}); } }
 function tekenFX(ctx, dt){
@@ -50,8 +50,8 @@ function tril(ms){ try{ if(SFX.aan() && navigator.vibrate) navigator.vibrate(ms)
 function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
 function uitlegKaart(ctx, W, y, regels){
   regels = regels.filter(Boolean); const h = 22 + regels.length*24;
-  ctx.fillStyle = 'rgba(20,20,30,.62)'; roundRect(ctx, W/2-170, y, 340, h, 16); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = '800 16px Nunito, system-ui'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(20,20,30,.62)'; { const b = Math.min(340, W - 20); roundRect(ctx, W/2 - b/2, y, b, h, 16); }; ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; let px = 16; do ctx.font = `800 ${px}px Nunito, system-ui`; while(px-- > 12 && regels.some(r => ctx.measureText(r).width > Math.min(320, W - 40)));
   regels.forEach((r,i) => ctx.fillText(r, W/2, y + 30 + i*24)); ctx.textAlign = 'left';
 }
 // eindscherm met sterren
@@ -115,323 +115,41 @@ function tekenAchter(ctx, o, x, y, w, fase, sprong){
   ctx.stroke();
   ctx.restore();
 }
-function startLoop(o, klaar){
-  const M = miniOpen(`🦮 Uitlaten met ${esc(o.naam)}`), {ctx, cv} = M;
-  fxReset();
-  const park = o.route === 'park' || o.route === 'veld';
-  const bgN = park ? 'bg_loop_park' : 'bg_loop_straat', bg = ART.has(bgN) ? laadArt(bgN) : null;
-  // ijking van de foto: verdwijnpunt (vx, vy als deel van de foto), padbreedte per pixel onder de horizon, scheefte van het midden
-  const IJK = park ? {vx:.5, vy:.52, k:.62, skew:0} : {vx:.535, vy:.475, k:.88, skew:-.19};
-  const hondA = [1,2].map(i => achterNaam(o, i)).map(n => n ? laadArt(n, o.band) : null);
-  const zitB = hondImg(o, 'zit');
-  const LO = {}; for(const k of ['plas','tak','zak','fiets','duif','kat','blad','snoep','paal','boom','lamp','heg','bak','bal','bank','gras']) if(ART.has('lo_'+k)) LO[k] = laadArt('lo_'+k);
-  const hondM = (o.pup > .68 ? .5 : .55) + .45*Math.cbrt(o.kg/34);   // breedte van de hond in meters
-  const duur = clamp(o.min*2.2, 22, 70);
-  const v0 = (o.pup > .68 ? 5.5 : 6.5) + o.trek*.35;                    // meter per seconde
-  let t = 0, last = performance.now(), afstand = 0, einde = false;
-  const h = {lane:0, x:0, y:0, vy:0, fase:0};
-  let dingen = [], volgend = 1.4, decor = 0, snoep = 0, bots = 0, schud = 0, flits = 0, combo = 0, struikel = 0, ballen = 0;
-  let stopT = 0, stopSoort = null, plas = false, poep = false, opgeruimd = false, wachtZak = 0;
-  const moetPoepStart = o.poep;
-  let blaas = clamp(o.blaas, 20, 100), moetPoep = o.poep, plasPlek = null, poepPlek = null, kat = null;
-  // ---- besturing: vegen links/rechts, tik of veeg omhoog = springen
-  let start = null;
-  const springen = () => { if(h.y <= 0 && stopT <= 0){ h.vy = 4.6; h.y = .001; } };
-  const opzij = d => { if(stopT > 0) return; h.lane = clamp(h.lane + d, -1, 1); };
-  cv.onpointerdown = e => { start = {x:e.clientX, y:e.clientY, t:performance.now()}; };
-  cv.onpointerup = e => {
-    if(!start) return; const dx = e.clientX - start.x, dy = e.clientY - start.y; start = null;
-    if(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) opzij(Math.sign(dx));
-    else springen();
-  };
-  const toets = e => { if(e.key==='ArrowLeft') opzij(-1); if(e.key==='ArrowRight') opzij(1); if(e.key==='ArrowUp' || e.key===' ') springen(); };
-  addEventListener('keydown', toets);
-  const knop = $('#mKnop');
-  const dichtbij = p => p && p.z < 9 && p.z > -1.5;
-  const zetKnoppen = () => {
-    let s = '';
-    if(dichtbij(plasPlek) && !plas) s += `<button class="btn" data-k="plas">🚽 Plasstop!</button>`;
-    if(dichtbij(poepPlek) && !poep) s += `<button class="btn alt" data-k="poep">💩 Poepstop!</button>`;
-    if(wachtZak > 0) s += `<button class="btn" data-k="zak">🛍️ Opruimen!</button>`;
-    if(kat && kat.z < 12 && !kat.ok && !kat.trek) s += `<button class="btn alt" data-k="kat">✋ Rustig!</button>`;
-    if(knop.dataset.h !== s){ knop.innerHTML = s; knop.dataset.h = s; }
-  };
-  knop.onpointerdown = e => {
-    e.stopPropagation();
-    const b = e.target.closest('[data-k]'); if(!b) return;
-    const k = b.dataset.k;
-    if(k==='plas' && dichtbij(plasPlek)){ stopT = 1.6; stopSoort = 'plas'; plas = true; blaas = 0; h.lane = 1; miniMsg(`💦 ${esc(o.naam)} plast tegen de ${plasPlek.soort==='boom'?'boom':'paal'}. Goed zo!`); }
-    if(k==='poep' && dichtbij(poepPlek)){ stopT = 99; stopSoort = 'poep'; poep = true; moetPoep = false; wachtZak = 3.4; h.lane = -1; miniMsg('💩 Op het gras. Nu opruimen!'); }
-    if(k==='zak' && wachtZak > 0){ opgeruimd = true; wachtZak = 0; stopT = .5; miniMsg('🛍️ Netjes opgeruimd!'); }
-    if(k==='kat' && kat){ kat.ok = true; snoep++; miniMsg(`${esc(o.naam)} kijkt naar jou in plaats van naar de kat. Snoepje!`); }
-    zetKnoppen();
-  };
-  $('#mStop').onclick = () => eind(true);
-  // ---- soorten (maten in meters; laag = je kunt eroverheen springen)
-  const SOORT = [
-    {id:'plas', w:1.0, hh:.12, laag:true},
-    {id:'tak',  w:1.0, hh:.3,  laag:true},
-    {id:'blad', w:.8,  hh:.3,  laag:true},
-    {id:'zak',  w:.65, hh:.7},
-    {id:'fiets',w:.7,  hh:1.1, alleenStraat:true},
-    {id:'bak',  w:.65, hh:1.1, alleenStraat:true},
-    {id:'duif', w:.35, hh:.35, duif:true},
-    {id:'bank', w:1.1, hh:.9, alleenPark:true}
-  ].filter(s => park ? !s.alleenStraat : !s.alleenPark);
-  function eind(afgebroken){
-    if(einde) return; einde = true; miniStop(); M.weg(); removeEventListener('keydown', toets);
-    const res = {plas, poep, opgeruimd, snoep, bots, afstand:Math.round(afstand)};
-    if(afgebroken && (o.oefen || !plas && !poep)) return klaar(res);
-    // sterren: plassen gelukt, poep netjes opgeruimd, weinig gebotst, botjes gevonden
-    let st = 0; if(plas) st++; if(!poep || opgeruimd) st++; if(bots <= 1 && snoep >= 5) st++; if(bots > 4) st = Math.max(0, st-1);
-    res.sterren = st;
-    const rec = +(localStorage.getItem('hond.looprecord') || 0); if(snoep > rec && !o.oefen) try{ localStorage.setItem('hond.looprecord', snoep); }catch(_){}
-    eindScherm('🏁 Weer thuis!', st, [
-      `${plas ? '✅' : '❌'} Geplast bij een ${park ? 'boom' : 'paal'}`,
-      moetPoepStart ? `${poep ? (opgeruimd ? '✅ Poep opgeruimd' : '❌ Poep laten liggen!') : '❌ Niet gepoept'}` : '',
-      `🦴 ${snoep} botjes${snoep > rec && !o.oefen ? ' · 🏆 record!' : rec ? ` · record ${rec}` : ''}`,
-      `💥 ${bots} keer gebotst · 🏁 ${Math.round(afstand)} meter`
-    ].filter(Boolean), () => klaar(res));
-  }
-  function plaats(z){ // vrije strook voor een nieuw ding
-    const bezet = new Set(dingen.filter(d => Math.abs(d.z - z) < 4 && !d.zij).map(d => d.lane));
-    const vrij = [-1,0,1].filter(l => !bezet.has(l));
-    return vrij.length > 1 ? pick(vrij) : null;
-  }
-  function stap(now){
-    const dt = Math.min(.05, (now-last)/1000); last = now; t += dt;
-    if(stopT > 0){ stopT -= dt; }
-    if(wachtZak > 0){ wachtZak -= dt; if(wachtZak <= 0){ stopT = 0; if(!opgeruimd) miniMsg('Oei, de poep is blijven liggen...', 1500); } }
-    const v = stopT > 0 ? 0 : v0 * (1 + t/duur*.4);
-    const dz = v*dt; afstand += dz;
-    h.fase += dz * 4.2;
-    h.x += (h.lane - h.x) * Math.min(1, dt*12);
-    if(h.y > 0){ h.vy -= 13*dt; h.y += h.vy*dt; if(h.y <= 0){ h.y = 0; h.vy = 0; } }
-    // nieuwe dingen
-    volgend -= dz / v0;
-    if(volgend <= 0 && t < duur - 2.5){
-      const s = pick(SOORT), z = 42, l = plaats(z);
-      if(l !== null){ dingen.push({...s, z, lane:l}); if(kans(.6)){ const l2 = plaats(z+3); if(l2 !== null){ const bal = park && kans(.2); dingen.push({id: bal ? 'bal' : 'snoep', w: bal ? .4 : .38, hh:.3, z:z+3, lane:l2, hoog: kans(.35) ? .9 : .25}); } } }
-      volgend = rnd(.7, 1.4) / (1 + t/duur*.4);
-    }
-    decor -= dz;
-    if(decor <= 0){
-      const W2 = {boom:1.8, lamp:.45, heg:1.5, paal:.25}, H2 = {boom:3.6, lamp:4, heg:.9, paal:.8};
-      const zet = (k, X) => dingen.push({id:k, zij:true, z:44 + rnd(0,2), X, w:W2[k], hh:H2[k]});
-      if(park){ if(kans(.7)) zet(pick(['boom','boom','lamp']), -2.9); if(kans(.7)) zet(pick(['boom','boom','lamp']), 2.9); }
-      else { if(kans(.6)) zet('heg', -2.5); if(kans(.7)) zet(pick(['boom','lamp','paal']), 2.7); }
-      decor = rnd(2.5, 4.5);
-    }
-    blaas += dt * 2.2;
-    if(!plas && !plasPlek && blaas > 40 && t > 3) plasPlek = {z:44, soort: park ? 'boom' : 'paal'};
-    if(moetPoep && !poepPlek && t > duur*.45) poepPlek = {z:44};
-    if(!kat && !park && o.jacht >= 2 && t > duur*.3 && kans(.004*o.jacht)) kat = {z:44, ok:false};
-    for(const d of dingen){ d.z -= dz; if(d.duif && d.z < 7 && !d.weg){ d.weg = Math.abs(h.lane - d.lane) < .5 && kans(.5) ? 0 : 1; } if(d.weg === 1) d.vlieg = (d.vlieg||0) + dt; }
-    if(plasPlek){ plasPlek.z -= dz; if(plasPlek.z < -2){ plasPlek = null; if(!plas) miniMsg(`${park?'Boom':'Paal'} gemist! Er komt er nog een.`, 1200); } }
-    if(poepPlek){ poepPlek.z -= dz; if(poepPlek.z < -2) poepPlek = null; }
-    if(kat){ kat.z -= dz; if(kat.z < 1.5 && !kat.ok && !kat.trek){ kat.trek = true; schud = .6; bots++; h.lane = -1; miniMsg(o.jacht >= 4 ? `${esc(o.naam)} sleurt je bijna mee achter de kat aan!` : `${esc(o.naam)} trekt aan de lijn naar de kat.`, 1500); } if(kat.z < -2) kat = null; }
-    // botsen
-    for(const d of dingen){
-      if(d.raak || d.zij || d.vlieg) continue;
-      if(d.z < .45 && d.z > -.35 && Math.abs(h.x - d.lane) < .55){
-        if(d.id === 'snoep' || d.id === 'bal'){ if(Math.abs(h.y + .25 - d.hoog) < .55){ d.raak = true; combo++; const n = d.id==='bal' ? 3 : combo >= 5 ? 2 : 1; snoep += n; if(d.id==='bal') ballen++; flits = .15; SFX.speel('bot'); const pp = proj(h.x, 0, .9); pop(pp.x, pp.y, d.id==='bal' ? '+3 Bal!' : n > 1 ? `+2 combo x${combo}` : '+1', d.id==='bal' ? '#ff8f8f' : '#ffe066'); if(combo % 5 === 0) sterretjes(pp.x, pp.y); } continue; }
-        if(d.laag && h.y > d.hh*.8){ if(!d.over){ d.over = true; const pp = proj(h.x, 0, 1); pop(pp.x, pp.y, 'Hop!', '#fff'); } continue; }
-        d.raak = true; bots++; schud = .35; combo = 0; struikel = .45; SFX.speel('bonk'); tril(70);
-        if(d.id==='plas') miniMsg('Plons! Natte poten.', 900);
-        else if(d.id==='duif') miniMsg('Fladder! De duif vliegt weg.', 900);
-        else if(!d.laag) miniMsg('Au! Opzij gaan, de volgende keer.', 900);
-      }
-    }
-    dingen = dingen.filter(d => d.z > -3 && !(d.raak && (d.id==='snoep' || d.id==='bal')));
-    if(struikel > 0) struikel -= dt;
-    if(schud > 0) schud -= dt; if(flits > 0) flits -= dt;
-    zetKnoppen();
-    teken();
-    $('#mScore').innerHTML = `<span class="pil">🦴 ${snoep}</span><span class="pil">${Math.round(afstand)} m</span>`;
-    if(t >= duur && stopT <= 0) return eind(false);
-    MINI.raf = requestAnimationFrame(stap);
-  }
-  // ---- tekenen
-  let P;
-  function proj(X, z, y=0){ const s = P.D/(z + P.D), gy = P.hy + (P.fy - P.hy)*s; return {x: P.cx + P.skew*(gy - P.hy) + X*P.ppm*s, y: gy - y*P.ppm*s, s}; }
-  function beeld(b, X, z, w, y=0, emo){
-    const p = proj(X, z, y), pw = w*P.ppm*p.s;
-    if(b && b.ok){ tekenBeeld(ctx, b, p.x, p.y, pw); return; }
-    if(emo){ ctx.font = `${Math.round(pw)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(emo, p.x, p.y); ctx.textAlign = 'left'; }
-  }
-  function tekenDing(d0){ let d = d0;
-    const b = LO[d.id], X = d.zij ? d.X : d.lane;
-    const FW = {bal:.4, plas:1, tak:1, zak:.6, fiets:.55, duif:.35, kat:.45, blad:.75, snoep:.4, paal:.22, boom:1.7, lamp:.5, heg:1.5, bak:.6, bank:1.3, gras:1.6};
-    if(b && b.ok && FW[d.id]) d = {...d, w: FW[d.id]};
-    if(b && b.ok){ const p = proj(X, d.z, d.id==='snoep' || d.id==='bal' ? d.hoog + Math.sin(t*5 + d.z)*.05 : d.vlieg ? d.vlieg*3 : 0); tekenBeeld(ctx, b, p.x + (d.vlieg ? d.vlieg*80 : 0), p.y, d.w*P.ppm*p.s); return; }
-    const p = proj(X, d.z), s = P.ppm*p.s, w = d.w*s;
-    switch(d.id){
-      case 'plas': ctx.fillStyle = 'rgba(110,150,190,.75)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, w/2, w*.12, 0, 0, 7); ctx.fill(); break;
-      case 'tak': ctx.fillStyle = '#6b4a2b'; ctx.save(); ctx.translate(p.x, p.y - w*.06); ctx.rotate(-.06); ctx.fillRect(-w/2, -w*.05, w, w*.1); ctx.fillRect(w*.1, -w*.16, w*.25, w*.05); ctx.restore(); break;
-      case 'zak': ctx.fillStyle = '#1d1d1f'; ctx.beginPath(); ctx.ellipse(p.x, p.y - w*.5, w*.5, w*.55, 0, 0, 7); ctx.fill(); ctx.fillRect(p.x - w*.08, p.y - w*1.15, w*.16, w*.18); break;
-      case 'heg': ctx.fillStyle = '#3f6e2e'; ctx.fillRect(p.x - w/2, p.y - d.hh*s, w, d.hh*s); break;
-      case 'paal': ctx.fillStyle = '#7a7f86'; ctx.fillRect(p.x - w/2, p.y - d.hh*s, w, d.hh*s); ctx.fillStyle = '#d23b3b'; ctx.fillRect(p.x - w/2, p.y - d.hh*s*.8, w, d.hh*s*.12); break;
-      case 'lamp': ctx.fillStyle = '#2f3338'; ctx.fillRect(p.x - w*.12, p.y - d.hh*s, w*.24, d.hh*s); ctx.fillRect(p.x - w*.5, p.y - d.hh*s, w, w*.25); break;
-      case 'bank': ctx.fillStyle = '#8a5a32'; ctx.fillRect(p.x - w/2, p.y - d.hh*s*.55, w, d.hh*s*.12); ctx.fillRect(p.x - w/2, p.y - d.hh*s, w, d.hh*s*.25); ctx.fillStyle = '#333'; ctx.fillRect(p.x - w*.45, p.y - d.hh*s*.5, w*.06, d.hh*s*.5); ctx.fillRect(p.x + w*.39, p.y - d.hh*s*.5, w*.06, d.hh*s*.5); break;
-      case 'snoep': beeld(null, X, d.z, d.w, d.hoog, '🦴'); break;
-      case 'bal': beeld(null, X, d.z, d.w, d.hoog, '🔴'); break;
-      default: beeld(null, X, d.z, d.w, d.vlieg ? d.vlieg*3 : 0, {fiets:'🚲', bak:'🗑️', duif:'🐦', blad:'🍂', boom:'🌳', kat:'🐈'}[d.id] || '❓');
-    }
-  }
-  // ---- bewegende omgeving: de foto als 'gang' (grond + twee wanden), herhaald in de diepte.
-  // Elke pixel wordt opnieuw geprojecteerd met de afgelegde afstand, zodat stoep, heggen, huizen en bomen echt langs je heen schuiven.
-  const GANG = park ? {wl:2.25, wr:2.25, Lg:1.4, Lw:14, Zf:34, Hw:0, geenWand:true} : {wl:1.95, wr:3.4, Lg:1.25, Lw:14, Zf:30, Hw:4.5};
-  function tekenGang(W, H){
-    const {cx, hy, fy, D, ppm, skew, x0, y0, sc, bw, bh} = P, img = bg.el, F = fy - hy;
-    const S = z => D/(z + D), Z = s => D/s - D, den = X => skew*F + X*ppm;
-    const {wl, wr, Lg, Lw, Zf, Hw} = GANG, CF = .15;   // CF: deel van de herhaling waarin we zacht overvloeien (geen naad)
-    // banden in de foto waaruit we 'knippen': dichtbij, scherp en binnen de foto
-    const zOnder = Z((y0 + bh - 2 - hy)/F), zg1 = Math.max(zOnder + .15, -.6);
-    const zL = Z((x0 + 4 - cx)/den(-wl)), zR = Z((x0 + bw - 4 - cx)/den(wr));
-    const zw = [Math.max(zL, zg1) + .3, Math.max(zR, zg1) + .3];
-    const fade = z => clamp((Zf - z)/8, 0, 1);
-    // wanden, kolom voor kolom (tot Hw meter hoog; daarboven blijft de lucht van de foto staan)
-    const st = 2;
-    const kolom = (x, s, z, d, zs, a) => {
-      const ss = S(zs), r = ss/s, gy = hy + F*s, gys = hy + F*ss, xs = cx + ss*d, sw = st*r/sc;
-      a *= clamp((r - .3)/.25, 0, 1);   // te sterk vergroot wordt vaag: dan blijft de foto staan
-      // van onder naar boven in plakjes; bovenaan zacht uitlopend in de (stilstaande) foto
-      const plak = (h0, h1, al) => {
-        let top = Math.max(0, gy - h1*ppm*s), bot = gy - h0*ppm*s; if(bot <= top) return;
-        let tops = gys - (gy - top)*r; const bots = gys - (gy - bot)*r;
-        if(bots <= y0) return; if(tops < y0){ tops = y0; top = gy - (gys - y0)/r; }
-        ctx.globalAlpha = al;
-        ctx.drawImage(img, (xs - x0)/sc - sw/2, (tops - y0)/sc, sw, (bots - tops)/sc + .5, x, top, st + .8, bot - top + .5);
-      };
-      plak(0, Hw, a); plak(Hw, Hw + .6, a*.7); plak(Hw + .6, Hw + 1.2, a*.4); plak(Hw + 1.2, Hw + 1.8, a*.15);
-    };
-    if(!GANG.geenWand) [[-wl, 0], [wr, 1]].forEach(([X, i]) => {
-      const d = den(X), a0 = zw[i];
-      for(let x = i ? Math.floor(cx) : 0; i ? x < W : x < cx; x += st){
-        const s = (x + st/2 - cx)/d; if(s <= 0) continue;
-        const z = Z(s); if(z > Zf || z < -2.8) continue;
-        const u = (((z + afstand - a0) % Lw) + Lw) % Lw, zs = a0 + u, f = fade(z);
-        kolom(x, s, z, d, zs, f);
-        if(u < Lw*CF) kolom(x, s, z, d, zs + Lw, f*(1 - u/(Lw*CF)));
-      }
-    });
-    // grond, rij voor rij
-    const rh = 1;
-    const rij = (y, s, zs, a) => {
-      const ss = S(zs), r = ss/s, gys = hy + F*ss;
-      // niet buiten de foto knippen (dat geeft kartelranden): rand van de foto omrekenen naar meters
-      const Xmax = Math.min(wr, ((x0 + bw - 1 - cx)/ss - skew*F)/ppm), Xmin = Math.max(-wl, ((x0 + 1 - cx)/ss - skew*F)/ppm);
-      const xl = cx + s*den(Xmin), xr = cx + s*den(Xmax), xls = cx + ss*den(Xmin), xrs = cx + ss*den(Xmax), sh = Math.max(.6, rh*r*r/sc);
-      ctx.globalAlpha = a;
-      ctx.drawImage(img, (xls - x0)/sc, (gys - y0)/sc - sh/2, (xrs - xls)/sc, sh, xl, y, xr - xl, rh + .4);
-    };
-    for(let y = Math.ceil(hy + 2); y < H; y += rh){
-      const s = (y + rh/2 - hy)/F, z = Z(s); if(z > Zf) continue;
-      const u = (((z + afstand - zg1) % Lg) + Lg) % Lg, zs = zg1 + u, f = fade(z);
-      rij(y, s, zs, f);
-      if(u < Lg*CF) rij(y, s, zs + Lg, f*(1 - u/(Lg*CF)));
-    }
-    ctx.globalAlpha = 1;
-  }
-  function teken(){
-    const W = M.W(), H = M.H();
-    ctx.save(); if(schud > 0) ctx.translate(rnd(-3,3), 0);
-    // achtergrond
-    if(bg && bg.ok){
-      const sc = Math.max(W/bg.w, H/bg.h), bw = bg.w*sc, bh = bg.h*sc;
-      const x0 = clamp(W/2 - IJK.vx*bw, W - bw, 0), y0 = clamp(H*.47 - IJK.vy*bh, H - bh, 0);
-      const hy = y0 + IJK.vy*bh, fy = hy + .74*(H - hy);
-      P = {cx: x0 + IJK.vx*bw, hy, fy, D: 3.2, ppm: IJK.k*(fy - hy)/1.75, skew: IJK.skew, foto: true, x0, y0, sc, bw, bh};
-      ctx.drawImage(bg.el, x0, y0, bw, bh);
-      tekenGang(W, H);
-    } else {
-      P = {cx: W/2, hy: H*.40, fy: H*.86, D: 3.2, ppm: Math.min(W*.3, H*.16), skew: 0};
-      const lg = ctx.createLinearGradient(0, 0, 0, P.hy); lg.addColorStop(0, '#9cc8ec'); lg.addColorStop(1, '#e3eef4');
-      ctx.fillStyle = lg; ctx.fillRect(-5, 0, W+10, P.hy);
-      ctx.fillStyle = park ? '#6fa24a' : '#7cab52'; ctx.fillRect(-5, P.hy, W+10, H);
-      if(!park){ // huizen links in de verte
-        ctx.fillStyle = '#9a4f3a'; ctx.beginPath(); ctx.moveTo(-5, P.hy - H*.25); ctx.lineTo(P.cx - 8, P.hy - 6); ctx.lineTo(P.cx - 8, P.hy); ctx.lineTo(-5, P.hy + H*.1); ctx.fill();
-        ctx.fillStyle = '#6a6f75'; ctx.beginPath(); ctx.moveTo(P.cx + 8, P.hy); ctx.lineTo(W+5, P.hy + H*.08); ctx.lineTo(W+5, P.hy + H*.2); ctx.fill();
-      } else { ctx.fillStyle = '#4f7f3a'; ctx.fillRect(-5, P.hy - 16, W+10, 16); }
-      const a = proj(-1.75, 60), b = proj(1.75, 60), c = proj(1.75, -3.1), d = proj(-1.75, -3.1);
-      ctx.fillStyle = park ? '#d8c9a8' : '#b9a089'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.fill();
-    }
-    // tegelnaden / sporen: geven vaart
-    ctx.strokeStyle = park ? 'rgba(90,70,40,.1)' : P.foto ? 'rgba(50,30,25,.12)' : 'rgba(60,40,30,.16)'; ctx.lineWidth = 1.5;
-    const ns = park ? 2.2 : 1.2;
-    if(!P.foto) for(let z = ns - (afstand % ns) - 3; z < 40; z += ns){ if(z < -3) continue; const l = proj(-1.6, z), r = proj(1.6, z); ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(r.x, r.y); ctx.stroke(); }
-    // plekken
-    const ver = [...dingen.filter(d => d.z > .2)].sort((a,b) => b.z - a.z);
-    const dicht = dingen.filter(d => d.z <= .2).sort((a,b) => b.z - a.z);
-    if(poepPlek){ const a = proj(-2.4, poepPlek.z + 3), b = proj(-1.2, poepPlek.z + 3), c = proj(-1.2, poepPlek.z - 1), d = proj(-2.4, poepPlek.z - 1);
-      if(LO.gras && LO.gras.ok) beeld(LO.gras, -1.8, poepPlek.z, 1.6); else { ctx.fillStyle = '#5f9a3a'; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y); ctx.lineTo(d.x,d.y); ctx.fill(); }
-      if(!poep){ const p = proj(-1.8, poepPlek.z, 1.3); ctx.font = `${Math.round(28*Math.min(1.6, p.s*2))}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('💩', p.x, p.y); ctx.textAlign = 'left'; } }
-    for(const d of ver){ ctx.globalAlpha = clamp((46 - d.z)/9, 0, 1); tekenDing(d); } ctx.globalAlpha = 1;
-    if(plasPlek){ const X = 1.85, z = plasPlek.z;
-      if(plasPlek.soort==='boom') { if(LO.boom && LO.boom.ok) beeld(LO.boom, X, z, 1.8); else tekenDing({id:'boom', zij:true, X, z, w:1.8, hh:3.6}); }
-      else { if(LO.paal && LO.paal.ok) beeld(LO.paal, X, z, .3); else tekenDing({id:'paal', zij:true, X, z, w:.3, hh:.9}); }
-      if(!plas){ const p = proj(X, z, plasPlek.soort==='boom' ? 3.9 : 1.3); ctx.font = `${Math.round(28*Math.min(1.6, p.s*2))}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('🚽', p.x, p.y); ctx.textAlign = 'left'; } }
-    if(kat){ const p = proj(-2.1, kat.z); if(LO.kat && LO.kat.ok) beeld(LO.kat, -2.1, kat.z, .55); else beeld(null, -2.1, kat.z, .6, 0, '🐈'); }
-    // hond
-    const hp = proj(h.x, 0), hw = hondM*P.ppm*hp.s;
-    const lift = h.y*P.ppm*hp.s, bob = stopT>0 || h.y>0 ? 0 : Math.abs(Math.sin(h.fase))*hw*.03;
-    let nek;
-    if(stopT > 0 && stopSoort === 'poep' && zitB && zitB.ok){ tekenBeeld(ctx, zitB, hp.x, hp.y, hw*1.2); nek = {x:hp.x, y:hp.y - hw*.9}; }
-    else {
-      const b = hondA[(Math.floor(h.fase/Math.PI) % 2 + 2) % 2] || hondA[0];
-      if(b && b.ok){ ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(hp.x, hp.y, hw*.4, hw*.07, 0, 0, 7); ctx.fill(); const bw = hw*.72;
-        const kantel = (h.lane - h.x)*.35 + (struikel > 0 ? Math.sin(struikel*30)*.12 : 0);
-        ctx.save(); ctx.translate(hp.x, hp.y - lift - bob); ctx.rotate(kantel); tekenBeeld(ctx, b, 0, 0, bw); ctx.restore(); nek = {x:hp.x, y:hp.y - lift - b.h/b.w*bw*.8}; }
-      else { tekenAchter(ctx, o, hp.x, hp.y - lift - bob, hw, h.fase, lift); nek = {x:hp.x, y:hp.y - lift - hw*.9}; }
-    }
-    if(stopT > 0 && stopSoort === 'plas'){ ctx.fillStyle = 'rgba(230,200,60,.6)'; ctx.beginPath(); ctx.ellipse(hp.x + hw*.25, hp.y + 4, hw*.25*(1.8 - stopT), hw*.06, 0, 0, 7); ctx.fill(); }
-    if(wachtZak > 0 && !opgeruimd){ ctx.font = `${Math.round(hw*.25)}px system-ui`; ctx.fillText('💩', hp.x - hw*.45, hp.y); }
-    for(const d of dicht) tekenDing(d);
-    // riem naar jou
-    ctx.strokeStyle = o.band || '#d23b3b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(W*.55, H + 10); ctx.quadraticCurveTo(W*.55 + (nek.x - W*.55)*.3, (H + nek.y)/2 + 30, nek.x, nek.y); ctx.stroke();
-    ctx.restore();
-    if(flits > 0){ ctx.fillStyle = `rgba(255,240,150,${flits})`; ctx.fillRect(0, 0, W, H); }
-    tekenFX(ctx, 1/60);
-    // blaasmeter + voortgang
-    ctx.fillStyle = 'rgba(0,0,0,.4)'; roundRect(ctx, 12, 64, 150, 24, 12); ctx.fill();
-    ctx.fillStyle = blaas>85?'#e0533e':'#f2c230'; roundRect(ctx, 40, 70, 114*clamp(blaas,0,100)/100 + .1, 12, 6); ctx.fill();
-    ctx.font = '15px system-ui'; ctx.fillText('🚽', 17, 82);
-    ctx.fillStyle = 'rgba(0,0,0,.4)'; roundRect(ctx, W-112, 64, 100, 24, 12); ctx.fill();
-    ctx.fillStyle = '#9be07a'; roundRect(ctx, W-106, 70, 88*clamp(t/duur,0,1) + .1, 12, 6); ctx.fill();
-    ctx.font = '15px system-ui'; ctx.fillText('🏠', W-30, 82);
-    if(combo >= 3){ ctx.fillStyle = '#ffe066'; ctx.font = '900 18px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 4; ctx.strokeText(`🦴 combo x${combo}`, W/2, 112); ctx.fillText(`🦴 combo x${combo}`, W/2, 112); ctx.textAlign = 'left'; }
-    if(t < 4.5) uitlegKaart(ctx, W, H*.18, ['Veeg opzij om te ontwijken.', 'Tik om te springen.', 'Pak botjes!', `Stop bij een ${park ? 'boom' : 'paal'} om te plassen.`]);
-  }
-  MINI.raf = requestAnimationFrame(n => { last = n; stap(n); });
-}
-
 // ===== GOOISPEL (doelgooien in het park) =====
 // Elke worp heeft een doel (vlag met ring). Gooi zo dicht mogelijk bij het doel.
 // Volwassen hond: tik op het goede moment, dan springt hij en vangt hij in de lucht.
 function startGooi(o, klaar){
-  const M = miniOpen(`🥏 Gooien met ${esc(o.naam)}`), {ctx, cv} = M;
+  const M = miniOpen(`Gooien met ${esc(o.naam)}`), {ctx, cv} = M;
   fxReset();
   const imgStaan = hondImg(o, 'staan'), imgZit = hondImg(o, 'zit'), imgRen = hondImg(o, 'ren'), imgSpring = hondImg(o, 'spring');
   const ding = o.volw ? '🥏' : '🧸';
   const dingB = ART.has(o.volw?'i_frisbee':'i_touw') ? laadArt(o.volw?'i_frisbee':'i_touw', o.band) : null;
   const bgP = ART.has('bg_park') ? laadArt('bg_park') : null;
-  const HW = (o.volw ? 150 : 115) * (.75 + .35*Math.cbrt((o.kg||20)/34));
-  const MAX = 8, PM = 40;   // pixels per meter
+  const HW = (o.volw ? 205 : 178) * (.75 + .35*Math.cbrt((o.kg||20)/34));
+  const MAX = 8, PM = 34;   // pixels per meter
   let worpen = 0, gevangen = 0, terug = 0, punten = 0, lucht = 0, raak = 0;
   let fase = 'mik';
+  // waar je naartoe gooit wisselt per worp: vlag, vlag met een plas ernaast, of door de hoepel
+  const RONDES = ['vlag','vlag','hoepel','plas','vlag','hoepel','plas','hoepel'];
+  let soort = 'vlag', hoepel = null, plasX = null, los = 0, gewacht = 0, wachtKnop = 0;
+  const plasB = ART.has('lo_plas') ? laadArt('lo_plas') : null;
   let doelFlits = 0, landX = null, slow = 1, wind = 0, aim = null, p = null, hond = {}, last = performance.now(), t = 0, cam = 0, zm = 1, doelX = 0, spring = null;
   const scr = (x, y) => ({x: (x - cam)*zm, y: grondY() + (y - grondY())*zm});
   const snel = (230 + o.snel*50) * (o.volw ? 1 : .8);
   const kanSpringen = o.volw;
   const record = +(localStorage.getItem('hond.gooirecord.' + o.ras) || 0);
   const grondY = () => M.H()*.8;
-  const startX = 60, werpX = startX + 105;   // hond zit links, jij gooit vanaf werpX
+  const startX = 85, werpX = startX + 135;   // hond zit links, jij gooit vanaf werpX
   const knop = $('#mKnop');
   function nieuweWorp(){
     fase = 'mik'; p = null; aim = null; spring = null;
     wind = worpen < 2 ? 0 : Math.round(rnd(-3, 3));
-    doelX = startX + PM * Math.round(rnd(7, worpen < 3 ? 14 : 22));
+    doelX = startX + PM * Math.round(rnd(worpen < 2 ? 9 : 10, worpen < 3 ? 13 : 20));
+    soort = RONDES[worpen] || 'vlag';
+    hoepel = soort === 'hoepel' ? {x: werpX + (doelX - werpX)*rnd(.45, .62), y: rnd(170, 230), r: 46, raak: false} : null;
+    plasX = soort === 'plas' ? doelX - PM*rnd(2.6, 3.4) : null; wachtKnop = 0;
+    if(worpen === 2) miniMsg('Nieuw: gooi door de hoepel voor 2 extra punten!', 2200);
+    if(worpen === 3) miniMsg('Pas op voor de plas: gooi er niet in!', 2000);
     hond = {x:startX-10, vx:0, y:0, vy:0, sprong:false, heeft:false, dwaal:0, zit:true}; landX = null; slow = 1;
     knop.innerHTML = '';
   }
@@ -458,18 +176,26 @@ function startGooi(o, klaar){
     fase = 'vlucht'; worpen++; SFX.speel('woosh'); landX = landingsX(); p.gescoord = false;
     const reactie = o.koppig >= 5 && kans(.25) ? 1.1 : .3;
     hond.wacht = reactie; hond.zit = false;
-    if(reactie > 1) miniMsg(`${esc(o.naam)} kijkt even de andere kant op...`, 1100);
+    if(!kanSpringen){ hond.wacht = 99; hond.zit = true; wachtKnop = 1; knop.innerHTML = `<button class="btn" data-g="pak">Pak hem!</button>`; if(worpen === 1) miniMsg('Laat hem wachten tot het speeltje ligt. Zeg dan: pak hem!', 2400); }
+    else if(reactie > 1) miniMsg(`${esc(o.naam)} kijkt even de andere kant op...`, 1100);
   };
+  // wachten en loslaten: twee dingen die elke hond bij het gooien leert
+  const pakHem = zelf => { if(!wachtKnop) return; const netjes = p && p.land; wachtKnop = 0; knop.innerHTML = ''; hond.wacht = .1; hond.zit = false; SFX.speel('klik');
+    if(zelf === true) {} else if(netjes){ gewacht++; punten++; const s = scr(hond.x, grondY() - HW*.8); pop(s.x, s.y, '+1 Netjes gewacht', '#c8f7a0'); } else miniMsg('Iets te vroeg: laat hem wachten tot het ligt.', 1300); };
+  const geefLos = () => { if(hond.losT > 0){ hond.losT = 0; los++; punten++; knop.innerHTML = ''; hond.wachtT = .8; SFX.speel('pling'); const s = scr(hond.x, grondY() - HW*.8); pop(s.x, s.y, '+1 Goed los!', '#c8f7a0'); } };
+  knop.onpointerdown = e => { e.stopPropagation(); const b = e.target.closest('[data-g]'); if(!b) return; if(b.dataset.g === 'pak') pakHem(); else geefLos(); };
   $('#mStop').onclick = () => eind(true);
   function eind(afgebroken){
-    miniStop(); M.weg();
-    const res = {worpen, gevangen, terug, punten, lucht, raak, record: punten > record && !o.oefen ? punten : 0};
-    res.sterren = punten >= 32 ? 3 : punten >= 20 ? 2 : punten >= 8 ? 1 : 0;
+    miniStop(); M.weg(); knop.onpointerdown = null;
+    const res = {los, gewacht, worpen, gevangen, terug, punten, lucht, raak, record: punten > record && !o.oefen ? punten : 0};
+    res.sterren = punten >= 34 ? 3 : punten >= 22 ? 2 : punten >= 9 ? 1 : 0;
     if(res.record) try{ localStorage.setItem('hond.gooirecord.' + o.ras, punten); }catch(_){}
     if(afgebroken && worpen === 0) return klaar(res);
-    eindScherm('🥏 Klaar met gooien!', res.sterren, [
-      `⭐ <b>${punten}</b> punten${res.record ? ' · 🏆 nieuw record!' : record ? ` · record ${record}` : ''}`,
-      `🎯 ${raak} keer dichtbij het doel`, `🐶 ${gevangen} keer gepakt${kanSpringen ? `, ${lucht} keer in de lucht` : ''}`, `🔁 ${terug} keer teruggebracht`
+    eindScherm('Klaar met gooien!', res.sterren, [
+      `<b>${punten}</b> punten${res.record ? ' · nieuw record!' : record ? ` · record ${record}` : ''}`,
+      `${raak} keer dichtbij het doel · ${gevangen} keer gepakt${kanSpringen ? `, ${lucht} keer in de lucht` : ''}`,
+      `${kanSpringen ? '' : `${gewacht} keer netjes gewacht · `}${los} keer losgelaten`,
+      '<span class="eindtip"><b>Onthoud:</b> ruil het speeltje voor iets lekkers. Trek het nooit uit zijn bek.</span>'
     ], () => klaar(res));
   }
   function landingsX(){
@@ -494,9 +220,11 @@ function startGooi(o, klaar){
     if(fase==='vlucht'){
       if(p && !p.land){
         p.t += dt; p.vx += wind*14*dt; p.vy += 900*dt; if(o.volw && p.vy > 0) p.vy -= 260*dt;
-        p.x += p.vx*dt; p.y += p.vy*dt; p.rot += dt*10;
-        if(p.y >= gy-10){ p.y = gy-10; p.land = true; p.vx = 0; const s = scr(p.x, gy); stof(s.x, gy, 8, '#b9a57a'); SFX.speel('klik'); if(!p.gescoord){ p.gescoord = true; scoor(p.x, gy - 20); } }
+        const vx0 = p.x; p.x += p.vx*dt; p.y += p.vy*dt; p.rot += dt*10;
+        if(hoepel && !hoepel.raak && vx0 < hoepel.x && p.x >= hoepel.x && Math.abs((gy - p.y) - hoepel.y) < hoepel.r){ hoepel.raak = true; punten += 2; const s = scr(hoepel.x, gy - hoepel.y); pop(s.x, s.y - 50, '+2 Door de hoepel!', '#ffe066'); sterretjes(s.x, s.y); SFX.speel('tada'); }
+        if(p.y >= gy-10){ p.y = gy-10; p.land = true; p.vx = 0; const s = scr(p.x, gy); stof(s.x, gy, 8, '#b9a57a'); SFX.speel('klik'); if(plasX !== null && Math.abs(p.x - plasX) < 44){ p.gescoord = true; const s = scr(p.x, gy); stof(s.x, gy, 20, '#a9c4d8'); SFX.speel('slurp'); pop(s.x, s.y - 40, 'Plons! 0 punten', '#bfe0ff'); } if(!p.gescoord){ p.gescoord = true; scoor(p.x, gy - 20); } }
       }
+      if(wachtKnop && p.land){ wachtKnop += dt; if(wachtKnop > 3.2) pakHem(true); }
       if(hond.wacht > 0) hond.wacht -= dt;
       else if(!hond.heeft){
         const doel = (p.land ? p.x : landX) - HW*.42;
@@ -528,31 +256,31 @@ function startGooi(o, klaar){
       if(hond.dwaal > 0){ hond.dwaal -= dt; hond.x += Math.sin(t*3)*snel*dt*1.2; }
       else {
         const d = (startX-10) - hond.x;
-        hond.vx = Math.sign(d) * Math.min(Math.abs(d)*4, snel*.8); hond.x += hond.vx*dt;
+        hond.vx = Math.sign(d) * Math.min(Math.abs(d)*4 + 30, snel*1.1); hond.x += hond.vx*dt;
         if(Math.abs(d) < 8){
-          if(hond.brengt){ terug++; punten += 1; const s = scr(hond.x + 40, gy - HW*.8); pop(s.x, s.y, '+1 Teruggebracht', '#fff'); SFX.speel('blaf'); }
+          if(hond.brengt){ terug++; const s = scr(hond.x + 40, gy - HW*.8); pop(s.x, s.y, 'Teruggebracht!', '#fff'); SFX.speel('blaf'); }
           else miniMsg('Uiteindelijk laat hij hem toch vallen. Pff.', 1100);
-          fase = 'wacht'; hond.wachtT = 1.1;
+          fase = 'wacht'; hond.wachtT = 2.4; hond.losT = hond.brengt ? 2.2 : 0; if(hond.brengt) knop.innerHTML = '<button class="btn" data-g="los">Los! (ruilen voor een snoepje)</button>';
         }
       }
       p.x = hond.x + (hond.vx < -5 ? -1 : 1)*HW*.42; p.y = gy + hond.y - HW*.35; p.land = true;
     } else if(fase==='wacht'){
-      hond.wachtT -= dt; hond.zit = true;
+      hond.wachtT -= dt; hond.zit = true; hond.vx = 0; p.x += (hond.x + HW*.5 - p.x)*Math.min(1, dt*12); p.y += (gy - 8 - p.y)*Math.min(1, dt*12); if(hond.losT > 0){ hond.losT -= dt; if(hond.losT <= 0) knop.innerHTML = ''; }
       if(hond.wachtT <= 0){ if(worpen >= MAX) return eind(false); nieuweWorp(); }
     }
     // camera: volgt ding en hond (bij het mikken staat hij stil; een pijl wijst naar het doel)
     // camera: houd alles wat telt in beeld (hond, ding, doel), zacht in- en uitzoomen
     let lo, hi;
-    if(fase==='mik'){ lo = startX - 95; hi = doelX + 90; }
+    if(fase==='mik'){ lo = startX - 100; hi = doelX + 70; }
     else if(fase==='vlucht'){ lo = Math.min(hond.x - HW*.6, p.x - 60); hi = Math.max(p.x + 90, hond.x + HW*.7, p.land ? 0 : Math.min(landX, p.x + 500) + 60); }
     else { lo = Math.min(hond.x - HW*.7, startX - 60); hi = Math.max(hond.x + HW*.8, werpX + 60); }
-    const doelZm = clamp((W - 24)/Math.max(1, hi - lo), .45, 1);
+    const doelZm = clamp((W - 16)/Math.max(1, hi - lo), .5, 1.15);
     zm += (doelZm - zm) * Math.min(1, echt*2.2);
     const doelCam = (lo + hi)/2 - W/zm/2;
     cam += (doelCam - cam) * Math.min(1, echt*3.2);
     if(doelFlits > 0) doelFlits -= echt*1.5;
     teken(W, H, gy, dt);
-    $('#mScore').innerHTML = `<span class="pil">🎯 ${worpen}/${MAX}</span><span class="pil">⭐ ${punten}</span>${record?`<span class="pil">🏆 ${record}</span>`:''}`;
+    $('#mScore').innerHTML = `<span class="pil">Worp ${Math.min(MAX, worpen + (fase==='mik' ? 1 : 0))}/${MAX}</span><span class="pil">★ ${punten}</span>`;
     MINI.raf = requestAnimationFrame(stap);
   }
   function teken(W, H, gy, dt){
@@ -585,6 +313,9 @@ function startGooi(o, klaar){
     ctx.fillStyle = '#e0703a'; ctx.beginPath(); ctx.moveTo(doelX+2, gy-90); ctx.quadraticCurveTo(doelX+22, gy-86+wap*.3, doelX+40 + wap, gy-78); ctx.lineTo(doelX+2, gy-64); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.font = '900 15px Nunito, system-ui'; ctx.fillText(`${Math.round((doelX-startX)/PM)} m`, doelX, gy-98);
     ctx.textAlign = 'left';
+    if(plasX !== null && plasB && plasB.ok) ctx.drawImage(plasB.el, plasX - 52, gy - 16, 104, 38);
+    if(hoepel){ const hy = gy - hoepel.y; ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(hoepel.x, gy + 3); ctx.lineTo(hoepel.x, hy + hoepel.r); ctx.stroke();
+      for(const [lw, kl] of [[13, '#a82f22'], [9, hoepel.raak ? '#ffe066' : '#e5533d'], [3, 'rgba(255,255,255,.5)']]){ ctx.strokeStyle = kl; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(hoepel.x, hy, 17, hoepel.r, 0, 0, 7); ctx.stroke(); } }
     // werpplek
     const pul = 1 + Math.sin(t*4)*.08;
     if(fase === 'mik'){ ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(werpX, gy-80, 34*pul, 0, 7); ctx.fill(); }
@@ -611,18 +342,19 @@ function startGooi(o, klaar){
     if(aim && fase==='mik'){
       const dx = aim.a.x - aim.b.x, dy = aim.a.y - aim.b.y, kr = Math.min(Math.hypot(dx,dy), 220), k = kr * 4.2, ang = Math.atan2(dy, dx);
       let x = werpX, y = gy-80, vx = Math.max(60, Math.cos(ang)*k), vy = Math.sin(ang)*k;
-      for(let i=0;i<30;i++){ for(let j=0;j<3;j++){ vx += wind*14*.016; vy += 900*.016; if(o.volw && vy>0) vy -= 260*.016; x += vx*.016; y += vy*.016; } if(y > gy) break; const s = scr(x, y); ctx.fillStyle = `rgba(255,255,255,${.95 - i*.025})`; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5 - i*.09, 0, 7); ctx.fill(); }
+      for(let i=0; i < (worpen < 2 ? 13 : 8); i++){ for(let j=0;j<3;j++){ vx += wind*14*.016; vy += 900*.016; if(o.volw && vy>0) vy -= 260*.016; x += vx*.016; y += vy*.016; } if(y > gy) break; const s = scr(x, y); ctx.fillStyle = `rgba(255,255,255,${.95 - i*.025})`; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5 - i*.09, 0, 7); ctx.fill(); }
       // krachtbalk
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(16, H*.5 - 80, 14, 160);
       const f = kr/220; ctx.fillStyle = f > .85 ? '#e0703a' : f > .5 ? '#ffd34d' : '#9be07a'; ctx.fillRect(16, H*.5 + 80 - 160*f, 14, 160*f);
     }
     // doel buiten beeld: pijl
-    if(scr(doelX, gy).x > W - 20){ ctx.fillStyle = 'rgba(0,0,0,.45)'; roundRect(ctx, W-112, gy-120, 100, 34, 17); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 16px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.fillText(`🚩 ${Math.round((doelX-startX)/PM)} m →`, W-62, gy-97); ctx.textAlign = 'left'; }
+    if(fase === 'mik' && scr(doelX, gy).x > W - 20){ ctx.fillStyle = 'rgba(0,0,0,.45)'; roundRect(ctx, W-112, gy-120, 100, 34, 17); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 16px Nunito, system-ui'; ctx.textAlign = 'center'; ctx.fillText(`Vlag ${Math.round((doelX-startX)/PM)} m →`, W-62, gy-97); ctx.textAlign = 'left'; }
     tekenFX(ctx, dt);
     // wind
     ctx.fillStyle = 'rgba(0,0,0,.35)'; roundRect(ctx, W/2-72, 62, 144, 30, 15); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 15px Nunito, system-ui'; ctx.textAlign = 'center';
-    ctx.fillText(wind===0 ? '🍃 geen wind' : `🍃 wind ${wind<0?'←'.repeat(-wind):'→'.repeat(wind)}`, W/2, 82); ctx.textAlign = 'left';
-    if(worpen===0 && fase==='mik' && !aim) uitlegKaart(ctx, W, H*.24, ['Sleep naar achteren en laat los.', 'Gooi zo dicht mogelijk bij de vlag!', kanSpringen ? 'Zie je "TIK!"? Tik, dan springt hij!' : '']);
+    ctx.fillText(wind===0 ? 'Geen wind' : `Wind ${wind<0?'←'.repeat(-wind):'→'.repeat(wind)}`, W/2, 82); ctx.textAlign = 'left';
+    if(worpen===0 && fase==='mik' && !aim) uitlegKaart(ctx, W, H*.24, ['Sleep naar achteren en laat los.', 'Gooi zo dicht mogelijk bij de vlag!', kanSpringen ? 'Zie je "TIK!"? Tik, dan springt hij!' : 'Laat hem wachten tot je "Pak hem!" zegt.']);
   }
   MINI.raf = requestAnimationFrame(n => { last = n; stap(n); });
+  if(TEST) startGooi.kijk = () => ({fase, worpen, punten, p, hond, doelX, werpX, wind, hoepel, zm, cam, spring});
 }

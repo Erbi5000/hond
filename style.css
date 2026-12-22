@@ -457,3 +457,17 @@ html,body{background:var(--bg)}
 @media (min-height:700px) and (max-aspect-ratio:11/10){.scenebox .doelen{bottom:auto;top:calc(130px + env(safe-area-inset-top));right:78px;padding:0 0 0 12px;display:flex}.doelknop .dl{display:none}.toast{top:calc(182px + env(safe-area-inset-top))}}
 .scene.foto .plas,.scene.foto .drol{z-index:566}
 .scenebox .doelen{justify-content:flex-start}
+
+/* ---------- v15: uitlaten en spelletjes ---------- */
+.mknoppen.keuze{flex-direction:row;background:linear-gradient(transparent,rgba(0,0,0,.45) 40%);padding:30px 10px 0;bottom:0;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+.mknoppen.keuze .btn{font-size:17px;min-height:58px;flex:1 1 40%;max-width:260px;animation:none;line-height:1.15;padding:8px 10px}
+.mvraag{flex:1 0 100%;text-align:center;color:#fff;font-weight:900;font-size:21px;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+.btn.blauw{background:#5b86c9;box-shadow:0 4px 0 #3e639c;color:#fff}
+.pil.groen{background:#4f9a3a}.pil.rood{background:#b8452f}
+.eindkaart .vk{font-style:normal;color:#b9a58a;font-size:20px}.eindkaart .vk.ja{color:#f0b429}
+.eindkaart small{color:#7b6a58}
+.eindtip{display:block;background:#fff3d6;border-radius:12px;padding:8px 12px;font-size:15px;margin-top:8px}
+.mmsg{width:max-content;max-width:min(330px,88vw)}
+.bestester{display:block;font-style:normal;color:#e0a020;font-size:17px;letter-spacing:2px;line-height:1.2}
+.keurspel{display:table;font-style:normal;font-size:12px;font-weight:900;background:#f0b429;color:#4a3208;border-radius:9px;padding:1px 8px;margin:1px 0 2px}
+.goedzo{min-width:220px;animation:none!important}

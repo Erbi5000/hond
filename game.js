@@ -537,7 +537,7 @@ function uitlaten(){
   if(!ingeent()) h += expert(`${N()} heeft nog niet alle entingen (de laatste is rond 12 weken, en daarna nog 2 weken wachten). Ga nog niet naar plekken met heel veel honden.`);
   h += `<p><b>Waar ga je heen?</b></p><div class="seg" id="route"><button data-r="straat" class="on">🏘️ Straat</button><button data-r="park">🌳 Park</button><button data-r="veld">🐕 Losloopveld</button></div>`;
   h += `<p><b>Hoe lang?</b></p><div class="seg wrap" id="duur">${duur.map(d=>`<button data-d="${d}" class="${d===Math.min(mx,20)?'on':''} ${d>mx?'te':''}">${d} min</button>`).join('')}</div>`;
-  h += `<div id="uitleg"></div><div class="row"><button class="btn ghost" id="bSnel">Gewoon lopen</button><button class="btn" id="bSpel">🎮 Loopspel</button></div>`;
+  h += `<div id="uitleg"></div><div class="row"><button class="btn ghost" id="bSnel">Gewoon lopen</button><button class="btn" id="bSpel">Zelf uitlaten</button></div>`;
   let route = 'straat', min = Math.min(mx,20);
   const info = () => {
     let t = '';
@@ -552,7 +552,7 @@ function uitlaten(){
     if(r){ route = r.dataset.r; document.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('on',x===r)); info(); }
     if(d){ min = +d.dataset.d; document.querySelectorAll('[data-d]').forEach(x=>x.classList.toggle('on',x===d)); info(); }
     if(e.target.id==='bSnel') wandelKlaar({route, min, spel:false});
-    if(e.target.id==='bSpel'){ $('#dlg').hidden = true; startLoop({kg:S.kg, min, route, ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, poep:S.poep>=1, blaas:S.blaas, jacht:E('jacht'), trek:E('energie')}, res => wandelKlaar({route, min, spel:true, res})); }
+    if(e.target.id==='bSpel'){ $('#dlg').hidden = true; startLoop({kg:S.kg, min, route, ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, poep:S.poep>=1, blaas:S.blaas, jacht:E('jacht'), trek:E('energie'), avond:S.dd>=2, lijn:R.kort==='husky'}, res => wandelKlaar({route, min, spel:true, res})); }
   }});
   info();
 }
@@ -571,7 +571,9 @@ function wandelKlaar({route, min, spel, res}){
   if(S.slip) S.gewricht += 1;
   let h = `<h2>🦮 Thuis!</h2><div class="groot">${hondPic('lig')}</div><p>Jullie hebben ${min} minuten gewandeld${route==='park'?' in het park':route==='veld'?' op het losloopveld':' door de straat'}.</p>`;
   if(spel && res){
-    h += `<div class="card"><b>Loopspel ${'⭐'.repeat(res.sterren||0)}</b><br>${res.plas?'✅ Geplast bij een boom<br>':''}${res.poep?(res.opgeruimd?'✅ Poep opgeruimd met een zakje<br>':'❌ Poep laten liggen! Dat mag niet.<br>'):''}🦴 ${res.snoep} snoepjes gevonden · 💥 ${res.bots} keer gebotst · 🏁 ${res.afstand} meter</div>`;
+    h += `<div class="card"><b>Jouw wandeling ${'⭐'.repeat(res.sterren||0)}</b><br>${res.plas?'✅ Geplast<br>':''}${res.poep?(res.opgeruimd?'✅ Poep opgeruimd met een zakje<br>':'❌ Poep laten liggen! Dat mag niet.<br>'):''}${res.momenten?`🧠 ${res.goed} van ${res.momenten} slimme keuzes onderweg<br>`:''}🦴 ${res.snoep} botjes · 🏁 ${res.afstand} meter</div>`;
+    S.k.lijn = clamp((S.k.lijn||0) + (res.goed||0)*.6, 0, 100); S.bandje = clamp(S.bandje + (res.goed||0)*.5, 0, 100); zetSter('uit', res.sterren);
+    if(res.weer==='regen') h += expert(`Het regende! Wrijf ${N()} thuis droog met een handdoek, ook zijn poten.`);
     S.td.snoep += Math.floor(res.snoep/4); S.stats.botjes = (S.stats.botjes||0) + res.snoep;
     if(res.poep && !res.opgeruimd) h += leer('poep');
   } else h += `<p>${N()} heeft lekker gesnuffeld, geplast en gepoept. Jij hebt de poep opgeruimd.</p>`;
@@ -593,32 +595,49 @@ function ontmoeting(){
 // ---------- spelen ----------
 function spelen(){
   if(S.energie < 15){ dlg(`<h2>🎾 Spelen</h2>${expert(`${N()} is te moe om te spelen. Moe = bijterig. Laat ${hem()} eerst slapen.`,'bad')}${ok()}`); return; }
+  const lijst = ['gooi', ...Object.keys(SPELLEN)], keur = spelVandaag();
+  const sterren = k => S.ster && S.ster[k] ? `<em class="bestester">${'★'.repeat(S.ster[k])}${'☆'.repeat(3 - S.ster[k])}</em>` : '';
   let h = `<h2>🎾 Spelen</h2><p>Wat gaan jullie doen?</p><div class="choices">`;
-  h += `<button class="choice" data-o="gooi">${itemPic('gooi', KLEUR_BAND[S.band]) || '<div class="em">🥏</div>'}<div><b>Gooien en vangen (spel)</b><span>Gooi een ${m()>=12?'frisbee':'zacht speeltje'} met een boog. Vangt ${N()} hem?</span></div></button>`;
-  for(const [k,v] of Object.entries(SPELLEN)) h += `<button class="choice" data-o="${k}">${itemPic(k, KLEUR_BAND[S.band]) || `<div class="em">${v.em}</div>`}<div><b>${v.naam}</b><span>${v.uitleg}</span></div></button>`;
+  for(const k of [keur, ...lijst.filter(x => x !== keur)]){
+    const v = k === 'gooi' ? {naam:'Gooien en vangen', em:'🥏', uitleg:`Gooi een ${m()>=12?'frisbee':'zacht speeltje'} met een boog, of door de hoepel.`} : SPELLEN[k];
+    h += `<button class="choice" data-o="${k}">${itemPic(k, KLEUR_BAND[S.band]) || `<div class="em">${v.em}</div>`}<div><b>${v.naam}</b>${k === keur ? '<em class="keurspel">Spel van vandaag</em>' : ''}<span>${v.uitleg}</span>${sterren(k)}</div></button>`;
+  }
   h += `</div><div id="uitleg"></div>`;
   dlg(h, {onclick: e => {
     const b = e.target.closest('.choice'); if(!b || document.querySelector('.choice.sel')) return;
     const o = b.dataset.o;
-    if(o==='gooi'){ $('#dlg').hidden = true; return startGooi({kg:S.kg, ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, volw:m()>=12, snel:E('energie'), apport:SPELLEN.apport.leuk[S.ras], koppig:E('koppig')}, gooiKlaar); }
-    b.classList.add('sel');
-    const v = SPELLEN[o], leuk = v.leuk[S.ras];
-    S.t.spel = true; S.stats.spel++; tel('spel');
-    S.druk = clamp(S.druk - leuk*5 - (v.hoofd ? E('hoofd')*3 : 0), 0, 100);
-    S.energie = clamp(S.energie - v.druk*3, 0, 100);
-    S.bandje = clamp(S.bandje + leuk, 0, 100);
-    let uit = '';
-    const vlak = S.etenOm && v.druk >= 3;
-    if(v.fout){ S.bijt = clamp(S.bijt+10,0,100); uit += oordeelHtml('fout', v.uitleg) + leer('bijten'); }
-    else uit += oordeelHtml(leuk>=4?'goed':'kan', `${N()} vindt dit ${['','niet zo','een beetje','best','heel','SUPER'][leuk]} leuk. ${leuk<=2?`Een ${R.kort} houdt meer van iets anders.`:''}`);
-    if(o==='apport' && R.kort==='golden') uit += leer('apport');
-    if(o==='ren' && S.lft < 180) { S.gewricht += E('groot')*.6; uit += expert('Wild rennen is voor een pup niet zo goed voor de gewrichten. Kort houden!'); }
-    if(vlak && E('groot')>=3){ uit += expert(`Let op: ${N()} heeft net gegeten. Wild spelen vlak na het eten is gevaarlijk voor grote honden (maagtorsie).`,'bad') + leer('maag'); if(kans(.08*E('groot'))) S.ziek.maag = {dag:S.dag}; }
-    uit += vulBlaas(25, {stil:true}) ? expert(`💦 Van de pret plast ${N()} op de vloer! Na het spelen: meteen naar buiten.`,'bad') : '';
-    save();
-    $('#uitleg').innerHTML = uit + ok();
+    if(o==='gooi'){ $('#dlg').hidden = true; return startGooi(spelInfo(), gooiKlaar); }
+    if(KORTSPEL[o] && !SNEL){ $('#dlg').hidden = true; return KORTSPEL[o](spelInfo(), res => { show('sSpel'); render(); if(res.afgebroken) return; zetSter(o, res.sterren); spelKlaar(o, res); }); }
+    b.classList.add('sel'); $('#uitleg').innerHTML = spelGevolg(o) + ok();
     $('#uitleg').scrollIntoView({behavior:'smooth', block:'nearest'});
   }});
+}
+// elke dag een ander spel in het zonnetje, zodat niet altijd hetzelfde gekozen wordt
+const spelVandaag = () => { const l = ['gooi','snuffel','trek','apport','puzzel']; return l[S.dag % l.length]; };
+const spelInfo = () => ({kg:S.kg, ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, volw:m()>=12, snel:E('energie'), kracht:E('groot'), leer:E('leer'), apport:SPELLEN.apport.leuk[S.ras], koppig:E('koppig')});
+function zetSter(k, n){ S.ster = S.ster || {}; if((n||0) > (S.ster[k]||0)) S.ster[k] = n; }
+function spelKlaar(o, res){
+  const v = SPELLEN[o]; let h = `<h2>${v.em} ${v.naam}</h2><div class="groot">${hondPic(v.hoofd ? 'lig' : 'zit')}</div>`;
+  if(res.sterren) S.bandje = clamp(S.bandje + res.sterren, 0, 100);
+  if(o === spelVandaag()){ S.bandje = clamp(S.bandje + 2, 0, 100); h += expert('Dit was het spel van vandaag: jullie band groeit extra!', 'good'); }
+  h += spelGevolg(o); render(); dlg(h + ok());
+}
+// wat het spel met de hond doet (moe, blij, plassen, te wild na het eten...)
+function spelGevolg(o){
+  const v = SPELLEN[o], leuk = v.leuk[S.ras];
+  S.t.spel = true; S.stats.spel++; tel('spel');
+  S.druk = clamp(S.druk - leuk*5 - (v.hoofd ? E('hoofd')*3 : 0), 0, 100);
+  S.energie = clamp(S.energie - v.druk*3, 0, 100);
+  S.bandje = clamp(S.bandje + leuk, 0, 100);
+  let uit = '';
+  const vlak = S.etenOm && v.druk >= 3;
+  if(v.fout){ S.bijt = clamp(S.bijt+10,0,100); uit += oordeelHtml('fout', v.uitleg) + leer('bijten'); }
+  else uit += oordeelHtml(leuk>=4?'goed':'kan', `${N()} vindt dit ${['','niet zo','een beetje','best','heel','SUPER'][leuk]} leuk. ${leuk<=2?`Een ${R.kort} houdt meer van iets anders.`:''}`);
+  if(o==='apport' && R.kort==='golden') uit += leer('apport');
+  if(o==='ren' && S.lft < 180) { S.gewricht += E('groot')*.6; uit += expert('Wild rennen is voor een pup niet zo goed voor de gewrichten. Kort houden!'); }
+  if(vlak && E('groot')>=3){ uit += expert(`Let op: ${N()} heeft net gegeten. Wild spelen vlak na het eten is gevaarlijk voor grote honden (maagtorsie).`,'bad') + leer('maag'); if(kans(.08*E('groot'))) S.ziek.maag = {dag:S.dag}; }
+  uit += vulBlaas(25, {stil:true}) ? expert(`💦 Van de pret plast ${N()} op de vloer! Na het spelen: meteen naar buiten.`,'bad') : '';
+  save(); return uit;
 }
 function gooiKlaar(res){
   S.t.spel = true; S.stats.spel++; tel('spel'); S.stats.vang = (S.stats.vang||0) + res.gevangen;
@@ -626,7 +645,7 @@ function gooiKlaar(res){
   S.druk = clamp(S.druk - n*4 - res.gevangen*2, 0, 100);
   S.energie = clamp(S.energie - n*3, 0, 100);
   S.bandje = clamp(S.bandje + 3 + res.gevangen, 0, 100);
-  S.k.los = clamp((S.k.los||0) + res.terug*1.5, 0, 100);
+  S.k.los = clamp((S.k.los||0) + res.terug + (res.los||0)*1.2, 0, 100); S.k.blijf = clamp((S.k.blijf||0) + (res.gewacht||0)*.6, 0, 100); zetSter('gooi', res.sterren);
   let h = `<h2>🥏 Goed gespeeld!</h2><div class="groot">${hondPic('zit')}</div><div class="card"><b>${'⭐'.repeat(res.sterren||0)} ${res.punten} punten</b><br>🎯 ${res.worpen} keer gegooid · 🐶 ${res.gevangen} keer gepakt · 🔁 ${res.terug} keer teruggebracht${res.record?`<br>🏆 Nieuw record: ${res.record} punten!`:''}</div>`;
   if(R.kort==='husky') h += expert('Een husky brengt niet graag terug: hij vindt het leuker om er zelf mee rond te rennen.');
   if(R.kort==='golden') h += expert('Een golden retriever brengt alles terug. Daar is hij voor gefokt!','good');
@@ -664,10 +683,17 @@ function trainBeloning(id){
   ];
   dlg(`<h2>${k.em} ${k.naam}</h2><p>Hoe beloon je ${N()} als het lukt?</p><div class="choices">${ops.map(o=>`<button class="choice" data-o="${o[0]}"><div><b>${o[1]}</b></div></button>`).join('')}</div><div id="uitleg"></div>`, {onclick: e => {
     const b = e.target.closest('.choice'); if(!b || document.querySelector('.choice.sel')) return;
-    b.classList.add('sel');
     const o = ops.find(x=>x[0]===b.dataset.o);
+    // zelf trainen met gebaren; boos worden levert meteen de les op
+    if(o[0] !== 'boos' && !SNEL){ $('#dlg').hidden = true; return spelTrain({...spelInfo(), kunst:id, kan:S.k[id]||0}, res => { show('sSpel'); render(); if(res.afgebroken) return; zetSter('train', res.sterren); const uit = trainGevolg(id, o, .6 + .9*res.deel); render(); dlg(`<h2>${k.em} ${k.naam} ${'⭐'.repeat(res.sterren)}</h2>` + uit); }); }
+    b.classList.add('sel'); $('#uitleg').innerHTML = trainGevolg(id, o);
+    $('#uitleg').scrollIntoView({behavior:'smooth', block:'nearest'});
+  }});
+}
+function trainGevolg(id, o, maal){
+    const k = KUNSTJES[id];
     const al = S.t.train;
-    let g = (8 + E('leer')*4 - E('koppig')*1.4) * o[4] / k.moeilijk * 1.6;
+    let g = (8 + E('leer')*4 - E('koppig')*1.4) * o[4] * (maal||1) / k.moeilijk * 1.6;
     if(S.energie < 30) g *= .5;
     if(S.druk > 75) g *= .6;
     if(al) g *= .3;
@@ -687,9 +713,7 @@ function trainBeloning(id){
     if(voor < 100 && nu >= 100){ S.mijl['k_'+id] = S.dag; }
     vulBlaas(10, {stil:true});
     save();
-    $('#uitleg').innerHTML = uit + `<div class="row"><button class="btn ghost" onclick="trainen()">Nog iets oefenen</button><button class="btn" onclick="sluit()">Klaar</button></div>`;
-    $('#uitleg').scrollIntoView({behavior:'smooth', block:'nearest'});
-  }});
+    return uit + `<div class="row"><button class="btn ghost" onclick="trainen()">Nog iets oefenen</button><button class="btn" onclick="sluit()">Klaar</button></div>`;
 }
 
 // ---------- verzorgen ----------
@@ -1179,7 +1203,7 @@ function groeiSvg(){
 $('#bMenu').onclick = () => {
   dlg(`<h2>☰ Menu</h2><div class="choices">
     <button class="choice" data-m="start"><div class="em">🏠</div><div><b>Naar het beginscherm</b><span>Andere honden</span></div></button>
-    <button class="choice" data-m="loop"><div class="em">🎮</div><div><b>Loopspel oefenen</b><span>Zonder dat het telt</span></div></button>
+    <button class="choice" data-m="loop"><div class="em">🎮</div><div><b>Uitlaten oefenen</b><span>Zonder dat het telt</span></div></button>
     <button class="choice" data-m="gooi"><div class="em">🥏</div><div><b>Gooispel oefenen</b><span>Zonder dat het telt</span></div></button>
     <button class="choice" data-m="geluid"><div class="em">${SFX.aan()?'🔊':'🔇'}</div><div><b>Geluid ${SFX.aan()?'uit':'aan'}zetten</b><span>Blaffen, slurpen en plingen</span></div></button>
     <button class="choice" data-m="opnieuw"><div class="em">🔄</div><div><b>Opnieuw beginnen</b><span>${N()} gaat naar een nieuw baasje</span></div></button>
@@ -1188,7 +1212,7 @@ $('#bMenu').onclick = () => {
     const k = b.dataset.m;
     if(k==='geluid'){ SFX.zet(!SFX.aan()); SFX.speel('pling'); $('#bMenu').onclick(); return; }
     if(k==='start'){ save(); $('#dlg').hidden = true; initStart(); show('sStart'); }
-    if(k==='loop'){ $('#dlg').hidden = true; startLoop({kg:S.kg, min:15, route:'straat', ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, poep:true, blaas:80, jacht:E('jacht'), trek:E('energie'), oefen:true}, () => { show('sSpel'); render(); }); }
+    if(k==='loop'){ $('#dlg').hidden = true; startLoop({kg:S.kg, min:15, route:pick(['straat','park','veld']), ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, poep:true, blaas:80, jacht:E('jacht'), trek:E('energie'), oefen:true}, () => { show('sSpel'); render(); }); }
     if(k==='gooi'){ $('#dlg').hidden = true; startGooi({kg:S.kg, ras:S.ras, kleur:S.kleur, pup:pupF(), band:KLEUR_BAND[S.band], naam:S.naam, volw:m()>=12, snel:E('energie'), apport:SPELLEN.apport.leuk[S.ras], koppig:E('koppig'), oefen:true}, () => { show('sSpel'); render(); }); }
     if(k==='opnieuw'){
       $('#uitleg').innerHTML = expert(`Een hond ruil je niet zomaar in. ${N()} is aan jou gewend. Als je echt niet meer voor een hond kunt zorgen, zoek je samen met je ouders een goed nieuw thuis.`,'bad')

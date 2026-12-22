@@ -122,11 +122,11 @@ const KUNST_IDS = Object.keys(KUNSTJES);
 // ---------- spelletjes ----------
 // per ras: hoe leuk (1-5)
 const SPELLEN = {
-  trek:{naam:'Touwtje trekken', em:'🪢', uitleg:'Rustig trekken aan een touw. Hij mag ook eens winnen.', leuk:{herder:4, husky:5, golden:4, aussie:4, tekkel:4, corgi:4, berner:4}, druk:2},
-  snuffel:{naam:'Snoepjes zoeken', em:'👃', uitleg:'Verstop brokjes en laat hem zoeken. Rustig, en goed voor zijn hersens.', leuk:{herder:5, husky:3, golden:4, aussie:4, tekkel:5, corgi:4, berner:4}, druk:1, hoofd:true},
-  apport:{naam:'Apporteren (rollen, niet stuiteren)', em:'🎾', uitleg:'Rol een bal over de grond en laat hem terugbrengen.', leuk:{herder:4, husky:2, golden:5, aussie:5, tekkel:2, corgi:4, berner:3}, druk:3},
-  puzzel:{naam:'Voerpuzzel / gevulde kong', em:'🧩', uitleg:'Hij moet zelf uitzoeken hoe hij bij het eten komt.', leuk:{herder:5, husky:3, golden:4, aussie:5, tekkel:4, corgi:5, berner:4}, druk:1, hoofd:true},
-  ren:{naam:'Achter elkaar aan rennen in de tuin', em:'🏃', uitleg:'Lekker hard rennen.', leuk:{herder:4, husky:5, golden:3, aussie:5, tekkel:3, corgi:4, berner:2}, druk:5},
+  trek:{naam:'Touwtje trekken', em:'🪢', uitleg:'Trek mee, maar niet te hard. Hij mag ook eens winnen.', leuk:{herder:4, husky:5, golden:4, aussie:4, tekkel:4, corgi:4, berner:4}, druk:2},
+  snuffel:{naam:'Snoepjes zoeken', em:'👃', uitleg:'Laat hem snuffelen en kijk wat hij ruikt. Goed voor zijn hersens.', leuk:{herder:5, husky:3, golden:4, aussie:4, tekkel:5, corgi:4, berner:4}, druk:1, hoofd:true},
+  apport:{naam:'Bal rollen en terugbrengen', em:'🎾', uitleg:'Rol de bal zo dicht mogelijk bij de ring.', leuk:{herder:4, husky:2, golden:5, aussie:5, tekkel:2, corgi:4, berner:3}, druk:3},
+  puzzel:{naam:'Volg het bekertje', em:'🧩', uitleg:'Een voerpuzzel: onder welk bekertje ligt het snoepje?', leuk:{herder:5, husky:3, golden:4, aussie:5, tekkel:4, corgi:5, berner:4}, druk:1, hoofd:true},
+  ren:{naam:'Rennen op het veld', em:'🏃', uitleg:'Lekker hard rennen en botjes pakken. Wel kort houden.', leuk:{herder:4, husky:5, golden:3, aussie:5, tekkel:3, corgi:4, berner:2}, druk:5},
   stoei:{naam:'Wild stoeien met je handen', em:'🤼', uitleg:'Hij leert zo dat bijten in handen een spelletje is. Niet doen!', leuk:{herder:4, husky:4, golden:4, aussie:4, tekkel:4, corgi:4, berner:4}, druk:5, fout:true}
 };
 
