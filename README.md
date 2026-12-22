@@ -1,6 +1,6 @@
 # Mijn Puppy
 
-Verzorgspel voor Milou: kies een puppy (Duitse herder, Siberische husky, golden retriever, Australian shepherd, tekkel of de verrassing: een Welsh corgi), geef hem een naam en zorg ervoor.
+Verzorgspel: kies een puppy (Duitse herder, Siberische husky, golden retriever, Australian shepherd, tekkel of de verrassing: een Berner sennen), geef hem een naam en zorg ervoor.
 
 - Staand formaat, installeerbaar als app (PWA), werkt offline.
 - Echte klok in vier dagdelen: ochtend 7-12, middag 12-17, avond 17-22, nacht 22-7. Zelf doorklikken kan altijd. Gemiste dagdelen: de familie doet de basis (eten, plassen). `?test` zet de echte klok uit.
