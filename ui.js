@@ -97,6 +97,26 @@ $('#bKamer').onclick = naarKamer;
 $('#bZorg').onclick = () => doelenDlg();
 $('#bSpullen').onclick = () => actie('regel');
 
+// ---------- afsluiten ----------
+// Een webapp mag zichzelf niet op elk toestel sluiten. Lukt het niet, dan blijft een rustig afscheidsscherm staan.
+function afsluiten(){
+  if(S) save();
+  if(SFX.ctx){ SFX.ctx.close().catch(()=>{}); SFX.ctx = null; }
+  const actief = ALLE_IDS.map(load).filter(Boolean).find(g => g.ras === localStorage.getItem('hond.actief')) || ALLE_IDS.map(load).find(Boolean);
+  const d = document.createElement('div'); d.id = 'dag';
+  d.innerHTML = `${actief ? hondBeeld(actief.ras, actief.kleur, 'slaap', 1, null) : ''}<h2>Tot straks!</h2>
+    <p>${actief ? `Alles is bewaard. ${esc(actief.naam)} gaat lekker rusten.` : 'Tot de volgende keer.'}</p><p class="small" hidden>Je kunt de app nu wegvegen.</p><button class="btn" hidden>Toch nog even spelen</button>`;
+  document.body.append(d);
+  const terug = () => { document.removeEventListener('visibilitychange', weer); d.remove(); };
+  const weer = () => { if(!document.hidden) terug(); };   // later weer geopend: gewoon verder
+  document.addEventListener('visibilitychange', weer);
+  d.querySelector('button').onclick = terug;
+  const vol = document.fullscreenElement || document.webkitFullscreenElement;
+  if(vol) try{ Promise.resolve((document.exitFullscreen || document.webkitExitFullscreen).call(document)).catch(()=>{}); }catch(_){}
+  setTimeout(() => { window.close(); setTimeout(() => d.querySelectorAll('[hidden]').forEach(x => x.hidden = false), 500); }, 900);
+}
+$('#bStop').onclick = afsluiten;
+
 // ---------- startscherm ----------
 function toestand(g){
   const s0 = S; S = g; zetRas();

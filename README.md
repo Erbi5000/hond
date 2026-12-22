@@ -27,3 +27,4 @@ Verzorgspel: kies een puppy (Duitse herder, Siberische husky, golden retriever, 
 - v10 (20 dec): loopspel met bewegende omgeving (tekenGang: foto als gang van grond + wanden, opnieuw geprojecteerd met de afstand, zachte naad). Gooispel: foto vult scherm, camera houdt alles in beeld, punten op landingsplek, springen met vertraagd beeld en hoogte op maat. Berner-foto's (18a-c). Cache hond-v10.
 - v16 (22 dec): uitlaten in echt 3D (`wereld.js` met three.js, MIT, in `lib/`): straat, park en losloopveld met zon, schaduw, lantaarns, regen en avond. `loop.js` houdt de spelregels. `?plat` of een toestel zonder WebGL2: de oude tekening. Texturen `art/t_*` zijn zelf gemaakt. Cache hond-v16.
 - v17 (22 dec): Berner sennen is een gewone keuze (geen verrassingskaart meer). Cache hond-v17.
+- v18 (22 dec): knop Afsluiten op het beginscherm (bewaart, geluid uit, `window.close()`; lukt dat niet, dan een afscheidsscherm). Cache hond-v18.

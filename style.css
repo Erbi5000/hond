@@ -472,3 +472,10 @@ html,body{background:var(--bg)}
 .goedzo{min-width:220px;animation:none!important}
 canvas.wereld{position:absolute;inset:0;width:100%;height:100%;display:block}
 #sMini #mc{position:relative}
+
+/* afscheidsscherm bij Afsluiten */
+#dag{position:fixed;inset:0;z-index:7000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:var(--ink);background:#f3e4c8}
+#dag h2{font-size:30px;margin:0}
+#dag p{margin:0;font-weight:800;max-width:340px}
+#dag>.foto,#dag>svg{width:min(70vw,300px);position:relative;margin-bottom:8px}
+#dag [hidden]{display:none}
