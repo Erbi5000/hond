@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mijn Puppy</title>
 <meta name="claude:search" content="Verzorgspel voor Milou: kies een puppy (Duitse herder, husky, golden retriever, Australian shepherd, tekkel of een verrassing), geef hem een naam en zorg ervoor: zindelijk maken, uitlaten (loopspel), spelen (gooispel), trainen, nachten, inentingen en dierenarts. Feiten van het LICG.">
-<meta name="theme-color" content="#2c2a4a">
+<meta name="theme-color" content="#e9d3b0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,32 +16,37 @@
 </head>
 <body>
 <section id="sStart" class="screen on">
-  <div class="startwrap">
-    <div class="starthero" id="hero"></div>
-    <h1>Mijn Puppy</h1>
-    <p class="sub">Kies een pup, geef hem een naam en zorg ervoor. Uitlaten, spelen, trainen en zindelijk maken. Net als echt!</p>
-    <div class="col">
-      <div class="col" id="gLijst"></div>
-      <button class="btn big alt" id="bNieuw">Kies je puppy</button>
-    </div>
-    <button class="fsbtn" data-fs>⛶ Volledig scherm</button>
+  <div class="held"><img src="art/bg_kamer.webp" alt=""><div class="heldhond" id="hero"></div><i></i></div>
+  <div class="paneel startpaneel">
+    <h1 class="bord"><span>Mijn Puppy</span></h1>
+    <p class="sub" id="startTekst">Kies een pup, geef hem een naam en zorg ervoor. Uitlaten, spelen, trainen en zindelijk maken. Net als echt!</p>
+    <div id="gLijst"></div>
+    <button class="btn big" id="bNieuw">Kies je puppy</button>
+    <div class="voet"><button class="fsbtn" data-fs>Volledig scherm</button></div>
   </div>
 </section>
 <section id="sSpel" class="screen">
-  <header class="top">
-    <div class="chip" id="cNaam"></div>
-    <div class="chip" id="cDag"></div>
-    <div class="sp"></div>
-    <button class="ib" id="bWissel" title="Andere hond" hidden>🔁</button>
-    <button class="ib" id="bVraag" title="Weet jij het?">❓</button>
-    <button class="ib" id="bBoek" title="Hondenboek">📖</button>
-    <button class="ib" id="bMenu" title="Menu">☰</button>
-  </header>
-  <div class="doelen" id="doelen"></div>
-  <div class="scenebox"><div class="scene" id="scene"></div></div>
-  <div class="meters" id="meters"></div>
-  <div class="acts" id="acts"></div>
-  <div class="bottom"><button class="btn wide" id="bVolgende"></button><div class="klok">⏰ De echte klok loopt mee: ochtend, middag, avond en nacht.</div></div>
+  <div class="scenebox" id="scenebox">
+    <div class="scene" id="scene"></div>
+    <div class="naamkaart" id="cNaam"></div>
+    <div class="rond">
+      <button id="bMenu" title="Instellingen"><img src="art/ui_u_gear.webp" alt=""><small>Instellingen</small></button>
+      <button id="bBoek" title="Leergids"><img src="art/ui_u_info.webp" alt=""><small>Leergids</small></button>
+    </div>
+    <button class="dagknop" id="bVolgende"></button>
+    <div class="doelen" id="doelen"></div>
+  </div>
+  <div class="paneel">
+    <div class="meters kaart" id="meters"></div>
+    <div class="hint kaart" id="hint"></div>
+    <div class="acts" id="acts"></div>
+  </div>
+  <nav class="nav" id="nav">
+    <button id="bKamer"><img src="art/ui_n_kamer.webp" alt=""><small>Kamer</small></button>
+    <button id="bZorg"><img src="art/ui_n_zorg.webp" alt=""><small>Verzorging</small></button>
+    <button id="bSpullen"><img src="art/ui_n_spullen.webp" alt=""><small>Spullen</small></button>
+    <button id="bVraag"><img src="art/ui_n_school.webp" alt=""><small>Leerschool</small></button>
+  </nav>
 </section>
 <section id="sMini" class="screen"></section>
 <div class="dlg" id="dlg" hidden><div class="dlgbox" id="dlgbox"></div></div>
@@ -52,8 +57,8 @@
 <script src="mini.js"></script>
 <script src="extra.js"></script>
 <script src="game.js"></script>
+<script src="ui.js"></script>
 <script>
-document.getElementById('hero').innerHTML = [['golden','lg'],['tekkel','rd'],['husky','gw']].map(([r,k])=>hondBeeld(r,k,'zit',1,null)).join('');
 if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
 </script>
 </body>

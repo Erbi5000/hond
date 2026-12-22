@@ -200,9 +200,10 @@ function welkom(){
 // ---------- scène ----------
 let pos = null;
 // vloer: x 0..100, diepte 0 (achter) .. 1 (voor) → top% van 64 tot 94
-const vloer = (x, d) => ART.has('bg_kamer') ? ({l:x, t:70 + d*26, s:.8 + .2*d}) : ({l:x, t:64 + d*30, s:.82 + .18*d});
-const PLEK = {bench:[13,.1], mand:[30,.62], bakken:[70,.42], deur:[80,0]};
-function hondBreedte(){ return clamp(13 + 26*Math.cbrt(S.kg/34) * Math.sqrt(R.vorm.lijf), 12, 40); }
+// kamerfoto (v12): achterwand bij 57%, voorkant onderaan; dingen achterin zijn kleiner
+const vloer = (x, d) => ({l:x, t:57 + d*37, s:.52 + .53*d});
+const PLEK = {bench:[73,.04], mand:[52,.72], bakken:[22,.86], deur:[31,0]};
+function hondBreedte(){ return 1.3*clamp(13 + 26*Math.cbrt(S.kg/34) * Math.sqrt(R.vorm.lijf), 12, 40); }
 function huidigePose(){
   if(S.dd===3 || S.slaapt) return 'slaap';
   return null;
@@ -210,7 +211,7 @@ function huidigePose(){
 function plekken(){
   const p = huidigePose();
   if(p==='slaap') return heeft('bench') && (S.dd===3 || S.slaaptIn==='bench') ? {x:PLEK.bench[0]+3, d:.12, pose:'slaap', flip:false, in:'bench'} : {x:PLEK.mand[0], d:PLEK.mand[1], pose:'slaap', flip:false};
-  return pos && !pos.in && pos.pose!=='slaap' ? pos : {x:rnd(35,70), d:rnd(.3,.9), pose:'staan', flip:kans(.5)};
+  return pos && !pos.in && pos.pose!=='slaap' ? pos : {x:rnd(32,70), d:rnd(.3,.9), pose:'staan', flip:kans(.5)};
 }
 function beweeg(){
   if(!S || !$('#dlg').hidden || document.hidden || !$('#sSpel').classList.contains('on')) return;
@@ -219,8 +220,8 @@ function beweeg(){
   if(kans(.35)) return;
   const r = Math.random();
   const pose = r < .55 ? 'staan' : r < .8 ? 'zit' : 'lig';
-  const x = clamp(pos.x + rnd(-30,30), 30, 85);
-  pos = {x, d:rnd(.25,1), pose, flip: x < pos.x};
+  const x = clamp(pos.x + rnd(-30,30), 26, 80);
+  pos = {x, d:rnd(.25,.95), pose, flip: x < pos.x};
   renderHond(true);
 }
 setInterval(beweeg, 3200);
@@ -251,23 +252,20 @@ function render(){
   sc.classList.toggle('foto', foto);
   let h = foto ? `<img class="bgfoto" src="art/bg_kamer.webp" alt="">${avond?'<div class="avondlicht"></div>':''}` : `<div class="wand"></div><div class="raam ${nacht?'nacht':avond?'avond':''}"><i></i></div><div class="deur ${nacht?'nacht':''}"></div><div class="vloer"></div><div class="kleed"></div>`;
   const zet = (id, html, w, extra='') => { const [x,d] = PLEK[id]; const q = vloer(x,d), ww = w*q.s*SCF, l = clamp(50 + (q.l-50)*SCF, ww*.5, 100 - ww*.5); return `<div class="ding ${extra}" style="left:${l}%;top:${q.t}%;width:${ww}%;z-index:${Math.round(q.t*10)}">${html}</div>`; };
-  if(heeft('bench')) h += zet('bench', itemPic('bench') || benchSvg(), 30);
-  if(heeft('mand')) h += zet('mand', itemPic('mand', KLEUR_BAND[S.mandKl]) || mandSvg(), 27);
-  if(heeft('bakken')) h += zet('bakken', ART.has('i_voerbak') ? `<div class="bakken f">${S.t.eten?'<img src="art/i_waterbak.webp" alt="">':'<img src="art/i_voerbak.webp" alt="">'}<img src="art/i_waterbak.webp" alt="" class="${S.td.water?'':'oud'}"></div>` : `<div class="bakken"><span class="bak">${S.t.eten?'':'<i></i>'}</span><span class="bak water ${S.td.water?'':'oud'}"></span></div>`, 21);
+  if(heeft('bench')) h += zet('bench', itemPic('bench') || benchSvg(), 38);
+  if(heeft('mand')) h += zet('mand', itemPic('mand', KLEUR_BAND[S.mandKl]) || mandSvg(), 50);
+  if(heeft('bakken')) h += zet('bakken', ART.has('i_voerbak') ? `<div class="bakken f">${S.t.eten?'<img src="art/i_waterbak.webp" alt="">':'<img src="art/i_voerbak.webp" alt="">'}<img src="art/i_waterbak.webp" alt="" class="${S.td.water?'':'oud'}"></div>` : `<div class="bakken"><span class="bak">${S.t.eten?'':'<i></i>'}</span><span class="bak water ${S.td.water?'':'oud'}"></span></div>`, 30);
   S.plassen.forEach((p,i) => { const q = vloer(p[0], p[1]); h += `<div class="plas" data-plas="${i}" style="left:${50+(q.l-50)*SCF}%;top:${q.t}%"></div>`; });
   S.poepjes.forEach((p,i) => { const q = vloer(p[0], p[1]); h += `<div class="drol" data-plas="p${i}" style="left:${50+(q.l-50)*SCF}%;top:${q.t}%"></div>`; });
   if(S.kapot) h += `<div class="ding" style="left:60%;top:88%;width:9%;z-index:900"><span class="em" style="font-size:clamp(18px,6cqw,40px)">👟</span></div>`;
   h += `<div id="hondLaag"></div>`;
   if(nacht) h += `<div class="nacht"></div>`;
-  h += `<div class="hint">${hint()}</div>`;
   sc.innerHTML = h;
   fitScene();
   renderHond(false);
-  $('#cNaam').textContent = `${R.em} ${S.naam}`;
-  $('#cDag').textContent = `${DAGDELEN[dd].em} ${DAGDELEN[dd].naam} · ${leeftijdTxt()}`;
-  $('#bWissel').hidden = ALLE_IDS.filter(load).length < 2;
+  naamkaart(); $('#hint').innerHTML = hint();
   renderMeters(); renderActs(); renderDoelen(); if($('#dlg').hidden) checkStickers();
-  const volg = {0:'☀️  Naar de middag', 1:'🌆  Naar de avond', 2:'🌙  Naar bed', 3:`🌅  Goedemorgen! (dag ${S.dag+1})`}[S.dd];
+  const volg = {0:'☀️ Naar de middag', 1:'🌆 Naar de avond', 2:'🌙 Naar bed', 3:`🌅 Goedemorgen!`}[S.dd];
   $('#bVolgende').textContent = volg;
 }
 const METER_UITLEG = {
@@ -319,19 +317,12 @@ function hint(){
 }
 let SCF = 1;
 function fitScene(){
-  const box = document.querySelector('.scenebox'), sc = $('#scene'); if(!box) return;
+  // de kamerfoto vult het hele vak (zoals een camera in de kamer); bij een smal vak vallen de zijkanten weg, bij een laag vak het plafond
+  const box = $('#scenebox'), sc = $('#scene'); if(!box) return;
   const r = box.getBoundingClientRect(); if(!r.height) return;
-  let w = Math.floor(Math.min(r.width - 16, 760));
-  let hgt = Math.floor(clamp(r.height - 4, w*0.6, w*1.0));
-  SCF = 1;
-  if(ART.has('bg_kamer')){
-    // foto is 4:3; mag tot 33% hoger worden (zijkanten vallen dan weg)
-    hgt = Math.floor(Math.min(r.height - 4, w*.75*1.33));
-    if(hgt < w*.75){ w = Math.floor(hgt/.75); }
-    SCF = (hgt/.75) / w;
-  }
-  else if(hgt < w*0.6) w = Math.floor(hgt/0.6);
-  sc.style.width = w+'px'; sc.style.height = hgt+'px';
+  const A = 1200/1317; let w = r.width, h = w/A;
+  if(h < r.height){ h = r.height; w = h*A; }
+  sc.style.width = Math.ceil(w)+'px'; sc.style.height = Math.ceil(h)+'px'; SCF = 1;
 }
 let rsT; addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(()=>S && render(), 120); });
 
@@ -1163,14 +1154,6 @@ $('#bMenu').onclick = () => {
     }
   }});
 };
-$('#bWissel').onclick = () => {
-  const lijst = ALLE_IDS.filter(k => k!==S.ras && load(k));
-  if(!lijst.length) return;
-  save();
-  if(lijst.length===1) return openHond(lijst[0], true);
-  dlg(`<h2>🔁 Naar welke hond?</h2><div class="choices">${lijst.map(k=>{ const g = load(k); return `<button class="choice" data-k="${k}"><div class="em">${RASSEN[k].em}</div><div><b>${esc(g.naam)}</b><span>${RASSEN[k].naam}</span></div></button>`; }).join('')}</div>`,
-    {onclick: e => { const b = e.target.closest('.choice'); if(b) openHond(b.dataset.k, true); }});
-};
 document.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => {
   const d = document, el = d.documentElement;
   if(d.fullscreenElement || d.webkitFullscreenElement){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; }
@@ -1179,5 +1162,4 @@ document.querySelectorAll('[data-fs]').forEach(b => b.onclick = () => {
 });
 
 // ---------- begin ----------
-initStart();
-(function(){ const a = localStorage.getItem('hond.actief'); if(a && load(a) && !TEST) openHond(a); })();
+// (het beginscherm en het openen van de laatste hond staan in ui.js)
