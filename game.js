@@ -208,6 +208,10 @@ const LAAG = {bench:[57.5,45,25.8], mand:[9.25,64.46,86.58], water:[3.42,79.73,1
 // een ongelukje ligt op de vloer achter de grote mand, waar je het goed ziet
 const vrijePlek = ([x, d]) => heeft('mand') ? [24 + (x-30)*.45, .1 + d*.1] : [x, d];
 const PLEK = {bench:[71,.13], mand:[53,.56], bakken:[22,.86], deur:[31,0]};
+// slaapt hij in de bench, dan is de bench groot genoeg voor deze hond en kijken we van dichtbij mee (benchCamera)
+const BENCH = {x:70.4, y:63.5, hoog:.698, hond:.5, hondX:.51, hondY:.775};
+function benchGroot(){ const b = clamp(hondBreedte()*vloer(0, PLEK.bench[1]).s/BENCH.hond, 40, 60), l = Math.min(BENCH.x - b/2, 97 - b); return {b, l, t:BENCH.y - b*BENCH.hoog*.925}; }
+function inBench(){ return ART.has('k_mand') && plekken().in === 'bench'; }
 function hondBreedte(){ return 1.55*clamp(13 + 26*Math.cbrt(S.kg/34) * Math.sqrt(R.vorm.lijf), 12, 40); }
 function huidigePose(){
   if(S.dd===3 || S.slaapt) return 'slaap';
@@ -234,11 +238,25 @@ function beweeg(){
 setInterval(beweeg, 3200);
 function renderHond(anim){
   const laag = $('#hondLaag'); if(!laag) return;
-  pos = pos && !huidigePose() ? pos : plekken();
+  pos = pos && !huidigePose() && !pos.in && pos.pose !== 'slaap' ? pos : plekken();
+  if(pos.in && ART.has('k_mand')) return hondInBench(laag);
   const q = vloer(pos.x, pos.d), w = pos.in ? Math.min(16, hondBreedte()*q.s) : hondBreedte() * q.s * SCF, wn = wens();
   const l = clamp(50 + (q.l - 50)*SCF, KANT + w*.45, 100 - KANT - w*.45), fn = fotoNaam(S.ras, S.kleur, pos.pose, pupF());
   const schaduw = fn ? `<span class="foto slag" style="--f:${fotoF(fn)};--sk:${pos.flip?-48:48}deg"><img src="art/${fn}.webp" alt=""></span><i class="grond ${pos.pose}"></i>` : '';
   laag.innerHTML = `<div class="hond ${anim&&pos.pose==='staan'?'loopt':''}" style="left:${l}%;top:${q.t}%;width:${w}%;z-index:${Math.round(q.t*10)}"><div style="transform:scaleX(${pos.flip?-1:1})">${schaduw}${hondPic(pos.pose)}</div>${pos.pose==='slaap'?'<span class="zzz">z z z</span>':''}${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+}
+function hondInBench(laag){
+  const g = benchGroot(), wn = wens();
+  laag.innerHTML = `<div class="hond inbench" style="left:${g.l + g.b*BENCH.hondX}%;top:${g.t + g.b*BENCH.hoog*BENCH.hondY}%;width:${g.b*BENCH.hond}%;z-index:600"><div style="transform:scaleX(-1)"><i class="grond slaap"></i>${hondPic('slaap')}</div><span class="zzz">z z z</span>${wn?`<button class="wens" data-wens="${wn[0]}">${wn[1]}</button>`:''}</div>`;
+}
+// de camera rijdt naar de bench toe als de hond daar slaapt, en weer terug als hij wakker is
+function benchCamera(){
+  const sc = $('#scene'), box = $('#scenebox').getBoundingClientRect(), aan = inBench();
+  if(!aan){ sc.style.transform = ''; sc.classList.remove('dichtbij'); return; }
+  const g = benchGroot(), VW = 100 - 2*KANT, VH = Math.min(100, box.height/parseFloat(sc.style.height)*100), hoog = g.b*BENCH.hoog;
+  const z = Math.max(1, Math.min(VW*.94/g.b, VH*.68/hoog, 2.4)), cx = g.l + g.b*.5, cy = g.t + hoog*.5;
+  const tx = clamp(50 - z*cx, 100 - KANT - 100*z, KANT), ty = clamp(100 - VH + VH*.64 - z*cy, 100 - 100*z, 100 - VH);
+  sc.classList.add('dichtbij'); sc.style.transform = `translate(${tx.toFixed(2)}%,${ty.toFixed(2)}%) scale(${z.toFixed(3)})`;
 }
 function mandSvg(){
   const c = KLEUR_BAND[S.mandKl], d = shade(c, -.28);
@@ -263,7 +281,11 @@ function render(){
   const lg = (id, src, z, dx=0, kl='') => { const [l,t,b] = LAAG[id]; return `<img class="lg" src="art/${src}.webp" alt="" style="left:${l+dx}%;top:${t}%;width:${b}%;z-index:${z}">` + (kl ? `<i class="lg stof" style="left:${l+dx}%;top:${t}%;width:${b}%;z-index:${z};background:${kl}"></i>` : ''); };
   if(ART.has('k_mand')){
     const dx = Math.max(0, KANT - 4.2);  // smal scherm: de bakken iets naar binnen
-    if(heeft('bench')) h += lg('bench','k_bench',570) + lg('bench','k_bench_voor',630);
+    if(heeft('bench')){
+      if(inBench()){ const g = benchGroot(), st = `left:${g.l}%;top:${g.t}%;width:${g.b}%`, kl = sc.classList.contains('dichtbij') ? '' : ' groei';
+        h += `<img class="lg${kl}" src="art/k_bench.webp" alt="" style="${st};z-index:570"><img class="lg${kl}" src="art/k_bench_voor.webp" alt="" style="${st};z-index:630">`;
+      } else h += lg('bench','k_bench',570) + lg('bench','k_bench_voor',630);
+    }
     if(heeft('mand')) h += lg('mand','k_mand',560, 0, KLEUR_BAND[S.mandKl]);
     if(heeft('speel')) h += lg('speel','k_speel',561);
     if(heeft('bakken')) h += `<div class="bakken los">${lg('voer','k_voer',1001,dx)}${lg('water', S.td.water?'k_water':'k_water_oud',1000,dx)}</div>`;
@@ -279,7 +301,7 @@ function render(){
   if(nacht) h += `<div class="nacht"></div>`;
   sc.innerHTML = h;
   fitScene();
-  renderHond(false);
+  renderHond(false); benchCamera();
   naamkaart(); $('#hint').innerHTML = hint();
   renderMeters(); renderActs(); renderDoelen(); if($('#dlg').hidden) checkStickers();
   const volg = {0:'☀️ Naar de middag', 1:'🌆 Naar de avond', 2:'🌙 Naar bed', 3:`🌅 Goedemorgen!`}[S.dd];

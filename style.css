@@ -408,7 +408,7 @@ html,body{background:var(--bg)}
 .btn.doestop{position:absolute;right:12px;bottom:14px;z-index:3;min-height:44px;padding:8px 20px;font-size:16px;cursor:pointer}
 .wijs{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:4px solid rgba(255,250,225,.95);box-shadow:0 0 14px rgba(255,235,160,.9),inset 0 0 12px rgba(255,235,160,.6);animation:wijs 1.2s infinite;pointer-events:none}
 @keyframes wijs{50%{transform:translate(-50%,-50%) scale(.88);opacity:.55}}
-.aai .hand{width:clamp(90px,25vw,140px);left:-30px;top:-34px;transform:rotate(-14deg)}
+.aai .hand{width:clamp(84px,23vw,135px);left:-46px;top:-26px;transform:rotate(-12deg)}
 .borstel>img{width:clamp(96px,27vw,150px);left:-24px;top:-44px;transform:rotate(-22deg)}
 .zak>img{width:clamp(80px,22vw,118px);left:6px;top:-165px;transform-origin:30% 60%;transition:transform .2s}
 .zak.giet>img{transform:rotate(-55deg)}
@@ -479,3 +479,11 @@ canvas.wereld{position:absolute;inset:0;width:100%;height:100%;display:block}
 #dag p{margin:0;font-weight:800;max-width:340px}
 #dag>.foto,#dag>svg{width:min(70vw,300px);position:relative;margin-bottom:8px}
 #dag [hidden]{display:none}
+
+/* slapen in de bench: camera dichterbij */
+#scene{transform-origin:0 0;transition:transform .7s ease-in-out}
+#scene.dichtbij{transition-duration:1.7s}
+.scene .groei{transform-origin:50% 92%;animation:groei 1.5s ease-in-out}
+.scene .hond.inbench{transition:none}
+@keyframes groei{from{transform:scale(.55)}to{transform:none}}
+.scene.dichtbij .nacht{background:radial-gradient(ellipse at 50% 55%,rgba(24,24,80,.18),rgba(8,8,35,.62))}

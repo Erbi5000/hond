@@ -89,7 +89,7 @@ function spelZoek(o, klaar){
 // ---------- 2. touwtrekken ----------
 // Vasthouden = trekken, loslaten = meegeven. Blijf in het groen: niet te slap, niet te hard.
 function spelTrek(o, klaar){
-  const bg = laadArt('bg_kamer'), staan = hondImg(o, 'staan'), touw = laadArt('i_touw', o.band), hand = laadArt('ic_hand');
+  const bg = laadArt('bg_kamer'), staan = hondImg(o, 'staan'), touw = laadArt('i_touw', o.band), hand = laadArt('ic_vuist');
   let hou = false, u = .4, v = 0, kracht = 0, wissel = 0, wild = 0, ronde = 1, rt = 0, groen = 0, tot = 0, wijs = 0, vraag = false, wijd = .17, midden = .5;
   const VRAAG = [
     ['Hij wil het touw niet loslaten', [['Ruilen voor een snoepje','goed'],['Het touw uit zijn bek trekken','fout']], 'Hij laat meteen los. Zo leert hij: loslaten is fijn.', 'Nu klemt hij juist harder vast.'],
@@ -109,11 +109,11 @@ function spelTrek(o, klaar){
     // hond links, jouw hand rechts; het touw ertussen schuift mee
     const w = Math.min(W*.62, 330)*hondMaat(o), sch = (u - .4)*W*.22 + (wild && !vraag ? Math.sin(G.t*38)*4 : 0), hx = W*.34 + sch, hy = H*.74, b = staan, bw = w*(b.f||1), bh = b.ok ? bw*b.h/b.w : w*.7;
     grondvlek(ctx, hx, hy, w*.5); ctx.save(); ctx.translate(hx, hy); ctx.rotate(-.05 - (wild ? .05 : 0) + (u - .4)*.12); tekenBeeld(ctx, b, 0, 0, w); ctx.restore();
-    const mx = hx + bw*.43, my = hy - bh*.8, hnd = {x: W*.93 + (hou ? 8 : -6) , y: my + 26};
+    const mx = hx + bw*.43, my = hy - bh*.8, hnd = {x: W*.84 + (hou ? 8 : -6) , y: my + 26};
     if(touw.ok){ const dx = hnd.x - mx + 20, dy = hnd.y - my, L = Math.hypot(dx, dy), hk = Math.atan2(dy, dx), dik = Math.min(60, W*.13);
       // het touw staat schuin op de foto (van linksonder naar rechtsboven): recht leggen en uitrekken
       ctx.save(); ctx.translate((mx + hnd.x)/2, (my + hnd.y)/2); ctx.rotate(hk); const kx = L*1.16; ctx.scale(kx/Math.hypot(touw.w, touw.h), dik*2.2/touw.h); ctx.rotate(Math.atan2(touw.h, touw.w)); ctx.drawImage(touw.el, -touw.w/2, -touw.h/2); ctx.restore(); }
-    if(hand.ok){ const s = Math.min(W*.2, 96); ctx.save(); ctx.translate(hnd.x + 6, hnd.y); ctx.rotate(-1.35); ctx.drawImage(hand.el, -s/2, -s*.7, s, s*hand.h/hand.w); ctx.restore(); }
+    if(hand.ok){ const s = Math.min(W*.26, 124); ctx.save(); ctx.translate(hnd.x + 6, hnd.y); ctx.rotate(-1.35); ctx.drawImage(hand.el, -s/2, -s*.3, s, s*hand.h/hand.w); ctx.restore(); }
     if(wild && !vraag) tekst(ctx, 'Grrr!', hx + bw*.2, hy - bh - 14, 22, '#ffd9b0');
     // meter
     const mw = Math.min(W - 48, 420), x0 = W/2 - mw/2, y0 = H*.2; ctx.fillStyle = 'rgba(20,20,30,.55)'; roundRect(ctx, x0 - 8, y0 - 8, mw + 16, 42, 21); ctx.fill();
@@ -221,7 +221,7 @@ const GEBAAR = {
 };
 function spelTrain(o, klaar){
   const id = o.kunst, K = KUNSTJES[id], [geb, gebTxt] = GEBAAR[id], bg = laadArt('bg_kamer'), B = {}; for(const p of ['staan','zit','lig','ren']) B[p] = hondImg(o, p);
-  const hand = laadArt('ic_hand'), BEURT = 6;
+  const hand = laadArt('ic_hand'), palm = laadArt('ic_palm'), BEURT = 6;
   const start = ['naam','los','poot'].includes(id) ? 'lig' : id === 'blijf' ? 'zit' : 'staan', doelP = {naam:'zit', zit:'zit', hier:'staan', af:'lig', mand:'staan', lijn:'staan', blijf:'zit', los:'zit', poot:'zit', rol:'lig'}[id];
   const beweegt = ['hier','mand','lijn'].includes(id);
   let beurt = 0, punten = 0, fase = 'wacht', spoor = null, pose = start, tDoe = 0, juist = false, perfect = 0, ver = beweegt ? 1 : 0, klaarAf = 0, houT = 0, ring = 0, fout = 0;
@@ -243,9 +243,9 @@ function spelTrain(o, klaar){
     if(fase === 'gebaar' && geb === 'hou' && spoor){ houT += dt; if(houT > 1){ spoor = null; gedaan(); } }
     const w = Math.min(W*.74, 400)*hondMaat(o)*(1 - ver*.34), hx = W/2 + (id === 'mand' || id === 'lijn' ? -ver*W*.2 : 0), hy = H*(.735 - ver*.1), b = B[beweegt && juist && fase === 'doet' && ver > 0 ? 'ren' : pose];
     grondvlek(ctx, hx, hy, w*.46); ctx.save(); ctx.translate(hx, hy); const denk = fase === 'denkt' ? Math.sin(G.t*5)*.02 : 0; if(id === 'rol' && fase === 'doet' && juist){ ctx.translate(0, -w*.22); ctx.rotate(Math.min(1, tDoe/.7)*Math.PI*2); ctx.translate(0, w*.22); } ctx.rotate(denk); tekenBeeld(ctx, b, 0, 0, w*(pose === 'zit' && b === B.zit ? .82 : 1)); ctx.restore();
-    if(id === 'poot' && fase === 'doet' && juist && hand.ok) ctx.drawImage(hand.el, hx + w*.22, hy - w*.34, w*.2, w*.2*hand.h/hand.w);
+    if(id === 'poot' && fase === 'doet' && juist && palm.ok) ctx.drawImage(palm.el, hx + w*.2, hy - w*.34, w*.3, w*.3*palm.h/palm.w);
     // gebaar voordoen
-    if(fase === 'gebaar'){ tekst(ctx, gebTxt, W/2, H*.2, 21, '#ffe066'); if(hand.ok && !spoor){ const u = (G.t*.75)%1, s = Math.min(W*.2, 90), e = u*u*(3-2*u); let x = W*.78, y = H*.5; if(geb === 'op') y += (0.5 - e)*H*.2; if(geb === 'neer') y += (e - .5)*H*.2; if(geb === 'zij') x += (e - .5)*W*.3 - W*.08; if(geb === 'rond'){ x += Math.cos(u*6.28)*W*.1 - W*.06; y += Math.sin(u*6.28)*W*.1; } const k = geb === 'tik' ? 1 - .12*Math.abs(Math.sin(u*6.28)) : 1; ctx.globalAlpha = geb === 'hou' || geb === 'tik' ? .95 : Math.min(1, 4*u, 4*(1-u)); ctx.drawImage(hand.el, x - s/2*k, y - s*.7*k, s*k, s*k*hand.h/hand.w); ctx.globalAlpha = 1; } }
+    if(fase === 'gebaar'){ tekst(ctx, gebTxt, W/2, H*.2, 21, '#ffe066'); if(hand.ok && !spoor){ const u = (G.t*.75)%1, s = Math.min(W*.27, 124), e = u*u*(3-2*u); let x = W*.78, y = H*.5; if(geb === 'op') y += (0.5 - e)*H*.2; if(geb === 'neer') y += (e - .5)*H*.2; if(geb === 'zij') x += (e - .5)*W*.3 - W*.08; if(geb === 'rond'){ x += Math.cos(u*6.28)*W*.1 - W*.06; y += Math.sin(u*6.28)*W*.1; } const k = geb === 'tik' ? 1 - .12*Math.abs(Math.sin(u*6.28)) : 1; ctx.globalAlpha = geb === 'hou' || geb === 'tik' ? .95 : Math.min(1, 4*u, 4*(1-u)); ctx.drawImage(hand.el, x - s/2*k, y - s*.7*k, s*k, s*k*hand.h/hand.w); ctx.globalAlpha = 1; } }
     if(spoor && spoor.p.length > 1){ ctx.strokeStyle = 'rgba(255,240,170,.85)'; ctx.lineWidth = 9; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); spoor.p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); }
     if(spoor && geb === 'hou' && fase === 'gebaar'){ const q = spoor.p[0]; ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(q.x, q.y, 46, -1.57, -1.57 + 6.28*Math.min(1, houT)); ctx.stroke(); }
     if(fase === 'denkt') tekst(ctx, 'Kijk goed wat hij doet...', W/2, H*.2, 21);

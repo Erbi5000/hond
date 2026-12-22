@@ -29,6 +29,7 @@ function doeStart(o){
   doeStop(true); $('#dlg').hidden = true; $('#dlgbox').onclick = null; $('#toast').hidden = true;
   const el = document.createElement('div'); el.id = 'doe';
   el.innerHTML = `<canvas></canvas><div class="gereed ${o.klas||''}">${o.tool}</div><div class="doebalk"><b>${o.tekst}</b><span class="doevul"><i></i></span></div><button class="btn ghost doestop">${o.stop||'Stoppen'}</button>`;
+  $('#scene').style.transition = 'none';   // staat de camera nog te rijden, dan meteen op zijn plek
   $('#scenebox').append(el); $('#sSpel').classList.add('doend');
   const sc = $('#scene').getBoundingClientRect(), box = el.getBoundingClientRect(), cv = el.querySelector('canvas'), r = Math.min(devicePixelRatio||1, 2);
   cv.width = box.width*r; cv.height = box.height*r;
@@ -46,7 +47,7 @@ function doeStart(o){
   return d;
 }
 function doeStop(stil){
-  if(!doeNu) return; clearInterval(doeNu.klok); doeNu.el.remove(); doeNu = null; $('#sSpel').classList.remove('doend'); if(!stil) render();
+  if(!doeNu) return; clearInterval(doeNu.klok); doeNu.el.remove(); doeNu = null; $('#scene').style.transition = ''; $('#sSpel').classList.remove('doend'); if(!stil) render();
 }
 const doeVul = (d, f, kleur) => { const i = d.el.querySelector('.doevul i'); i.style.width = clamp(f,0,1)*100+'%'; if(kleur!==undefined) i.style.background = kleur; };
 const doeZeg = (d, t) => { const b = d.el.querySelector('.doebalk b'); if(b.dataset.t !== t){ b.dataset.t = t; b.textContent = t; } };

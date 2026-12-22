@@ -29,3 +29,4 @@ Verzorgspel: kies een puppy (Duitse herder, Siberische husky, golden retriever, 
 - v17 (22 dec): Berner sennen is een gewone keuze (geen verrassingskaart meer). Cache hond-v17.
 - v18 (22 dec): knop Afsluiten op het beginscherm (bewaart, geluid uit, `window.close()`; lukt dat niet, dan een afscheidsscherm). Cache hond-v18.
 - v19 (22 dec): nieuw app-icoon (Berner-puppy, gemaakt met beeldtools/icoon.py). Cache hond-v19.
+- v20 (22 dec): eigen 3D-handen (`ic_hand` rug, `ic_vuist` touw, `ic_palm` pootje) en slapen in de bench met camera dichterbij (`benchGroot`, `benchCamera` in game.js). Cache hond-v20.
